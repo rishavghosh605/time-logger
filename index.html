@@ -149,13 +149,35 @@
   /* ---------- time picker: hour, minute, done ---------- */
   .tm{font-variant-numeric:tabular-nums;cursor:pointer}
   .tm.picking{outline:2px solid var(--txt);outline-offset:1px}
-  .tp{grid-column:1/-1;background:var(--bg);border-radius:16px;padding:10px;-webkit-user-select:none;user-select:none}
-  .tp div{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
-  .tp p{font-size:13px;color:var(--dim);padding:4px 6px}
-  .tp button{min-height:40px;border-radius:12px;font-variant-numeric:tabular-nums}
-  .tp button.sel{background:var(--txt);color:var(--bg);font-weight:600}
+  .tp{grid-column:1/-1;background:var(--bg);border-radius:20px;padding:10px 8px 8px;-webkit-user-select:none;user-select:none}
+  .tp button{min-height:40px;border-radius:12px}
+  .tpTop{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+  .tpLen{font-size:15px;font-weight:600;padding-left:8px;white-space:nowrap}
+  .tpLen.bad{color:var(--danger)}
+  .half{display:flex;background:var(--press);border-radius:14px;padding:2px}
+  .half button{padding:0 12px;font-size:14px;font-weight:500;color:var(--dim)}
+  .half .sel{background:var(--card);color:var(--txt);font-weight:600}
+  .clock{display:block;width:min(100%,300px);margin:8px auto 2px;touch-action:none;cursor:grab}
+  .clock:active{cursor:grabbing}
+  .clock text{text-anchor:middle;dominant-baseline:central;font-family:var(--round);font-variant-numeric:tabular-nums;pointer-events:none}
+  .clock .face{fill:var(--card)}
+  .clock .hn,.clock .mn{stroke:var(--card);stroke-width:5px;paint-order:stroke;transition:opacity .15s}
+  .clock .hn{font-size:17px;font-weight:500;fill:var(--txt)}
+  .clock .mn{font-size:11px;fill:var(--dim)}
+  .clock .dot{fill:var(--line)}
+  .clock line{stroke-linecap:round}
+  .clock .hh{stroke:var(--txt);stroke-width:5} .clock .hk{fill:var(--txt)}
+  .clock .mh{stroke:var(--c,var(--study));stroke-width:3} .clock .mk{fill:var(--c,var(--study))}
+  .clock .hv{fill:var(--bg);font-size:17px;font-weight:700} .clock .mv{fill:var(--on);font-size:14px;font-weight:700}
+  .clock .hb,.clock .mk{transform-box:fill-box;transform-origin:center;transition:transform .15s}
+  .clock.h .hb,.clock.m .mk{transform:scale(1.18)}
+  .clock.h .mn,.clock.m .hn{opacity:.35}
+  .tpFoot [data-step]{font-variant-numeric:tabular-nums}
+  @media (max-width:350px){.tp [data-now]{display:none}}
+  @media (max-width:599px){.edit .tp{margin:0 -6px 0 -28px}}
+  @media (max-width:350px){.half button{padding:0 8px;font-size:13px} .tpLen{padding-left:4px;font-size:14px}}
   .tp .tpFoot{display:flex;justify-content:space-between;gap:0;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
-  .tpFoot button{min-height:44px;padding:0 8px;font-size:15px;font-weight:500;white-space:nowrap}
+  .tpFoot button{min-height:44px;padding:0 7px;font-size:15px;font-weight:500;white-space:nowrap}
   .tpFoot button:last-child{font-weight:700}
   .eFoot{grid-column:1/-1;display:flex;justify-content:space-between;margin:0 -10px -6px}
   .eFoot button{min-height:44px;padding:0 10px;font-weight:600;border-radius:10px}
@@ -299,7 +321,7 @@
     <button class="act" id="expBtn">Export a file</button>
     <button class="act" id="clrBtn">Clear this device</button>
   </div>
-  <div class="group"><button class="act" id="verBadge"><span>What’s new</span><span class="dim">Version 3.1</span></button></div>
+  <div class="group"><button class="act" id="verBadge"><span>What’s new</span><span class="dim">Version 3.2</span></button></div>
 </div></div>
 
 <div class="sheet" id="gapModal" role="dialog" aria-modal="true" aria-labelledby="gapHead" hidden><div class="gpCard" tabindex="-1">
@@ -754,42 +776,101 @@ const parseHM = v=>{
 const timeField=(attrs,value)=>`<input class="tm" type="text" inputmode="none" autocomplete="off" maxlength="5" ${attrs} value="${value}">`;
 
 /* ============================================================
-   TIME PICKER  (v3.1)
-   Opens under any .tm field, the same on phone and laptop. Tap an hour, tap the
-   minutes, and it closes. The field itself can still be typed in; on a phone
-   the keyboard stays away until "Type".
+   TIME PICKER  (v3.2)
+   One clock face with both hands on it: hours on the inner ring, minutes on
+   the outer one. Where you press decides which hand you hold. Tap a number or
+   drag; the field above follows, and can still be typed in.
    ============================================================ */
-let picking=null;                        // {inp, box, was}
+let picking=null;                        // {inp, box, was, t}
+const CR=140, RH=76, RM=117;             // centre, hour ring, minute ring
+const onFace=(turn,r)=>[CR+r*Math.sin(turn*2*Math.PI), CR-r*Math.cos(turn*2*Math.PI)].map(x=>x.toFixed(1));
+
 function openPicker(inp){
   if(picking && picking.inp===inp) return;
   closePicker();
-  const box=document.createElement('div'), n=(k,v,t)=>`<button type="button" tabindex="-1" data-${k}="${v}">${t}</button>`;
+  const box=document.createElement('div'), btn=(k,v,t)=>`<button type="button" tabindex="-1" data-${k}="${v}">${t}</button>`;
+  let marks='';
+  for(let i=0;i<60;i++){
+    const [x,y]=onFace(i/60,RM);
+    marks+=i%5?`<circle class="dot" cx="${x}" cy="${y}" r="1.3"/>`:`<text class="mn" x="${x}" y="${y}">${pad(i)}</text>`;
+  }
+  for(let i=0;i<12;i++){ const [x,y]=onFace(i/12,RH); marks+=`<text class="hn" data-i="${i}" x="${x}" y="${y}"></text>`; }
   box.className='tp';
-  box.innerHTML='<p>Hour</p><div>'+Array.from({length:24},(_,h)=>n('h',h,pad(h))).join('')+
-    '</div><p>Minutes</p><div>'+Array.from({length:12},(_,i)=>n('m',i*5,pad(i*5))).join('')+
-    '</div><div class="tpFoot">'+n('step',-1,'1 min less')+n('step',1,'1 min more')+
-    (matchMedia('(hover:hover)').matches?n('now',1,'Now'):n('type',1,'Type'))+n('done',1,'Done')+'</div>';
+  box.innerHTML=`<div class="tpTop"><span class="tpLen mono"></span><div class="half">${btn('half',0,'Morning')}${btn('half',12,'Afternoon')}</div></div>`+
+    `<svg class="clock" viewBox="0 0 280 280" aria-hidden="true"><circle class="face" cx="140" cy="140" r="138"/>`+
+    `<line class="mh" x1="140" y1="140"/><line class="hh" x1="140" y1="140"/>${marks}<circle class="hk" cx="140" cy="140" r="5"/>`+
+    `<circle class="mk" r="16"/><text class="mv"></text><circle class="hk hb" r="19"/><text class="hv"></text></svg>`+
+    `<div class="tpFoot">${btn('step',-1,'−1 min')}${btn('step',1,'+1 min')}${btn('now',1,'Now')}`+
+    (matchMedia('(hover:hover)').matches?'':btn('type',1,'Type'))+btn('done',1,'Done')+'</div>';
   const label=inp.closest('label'), next=label.nextElementSibling;
   (next && next.matches('label') && next.querySelector('.tm') ? next : label).after(box);     // below the From and To pair
-  inp.classList.add('picking'); picking={inp,box,was:inp.value}; markPicker();
+  inp.classList.add('picking'); picking={inp,box,was:inp.value,t:0}; markPicker();
   box.addEventListener('mousedown',e=>e.preventDefault());     // keep the field focused
   box.addEventListener('click',pickTime);
+  holdClock(box.querySelector('.clock'));
   if(box.getBoundingClientRect().bottom>innerHeight) box.scrollIntoView({block:'nearest'});
 }
+
+/* draw the time that is in the field */
 function markPicker(){
-  const v=parseHM(picking.inp.value);
-  picking.box.querySelectorAll('[data-h],[data-m]').forEach(b=>b.classList.toggle('sel',
-    v!=null && (b.dataset.h!==undefined ? +b.dataset.h===Math.floor(v/60) : +b.dataset.m===v%60)));
+  const v=parseHM(picking.inp.value); if(v==null) return;
+  picking.t=v;
+  const b=picking.box, h=Math.floor(v/60), m=v%60, half=h<12?0:12, q=s=>b.querySelector(s);
+  const [hx,hy]=onFace(h/12,RH), [mx,my]=onFace(m/60,RM);
+  [['.hh','x2','y2',hx,hy],['.mh','x2','y2',mx,my],['.hb','cx','cy',hx,hy],['.mk','cx','cy',mx,my],['.hv','x','y',hx,hy],['.mv','x','y',mx,my]]
+    .forEach(([s,kx,ky,x,y])=>{ const n=q(s); n.setAttribute(kx,x); n.setAttribute(ky,y); });
+  q('.hv').textContent=h; q('.mv').textContent=pad(m);
+  b.querySelectorAll('.hn').forEach(n=>n.textContent=+n.dataset.i+half);
+  b.querySelectorAll('[data-half]').forEach(n=>n.classList.toggle('sel',+n.dataset.half===half));
+  /* how long the block is with this time */
+  const f=[...picking.inp.closest('.edit,.gpRow').querySelectorAll('.tm')].map(i=>parseHM(i.value));
+  const len=f[0]!=null&&f[1]!=null ? (f[1]===0?1440:f[1])-f[0] : 0;
+  q('.tpLen').textContent=len>0?durLbl(len):'Ends too early'; q('.tpLen').classList.toggle('bad',len<=0);
 }
+function setTime(t){ picking.inp.value=minLbl((t+1440)%1440); markPicker(); }
+const moveTime=d=>setTime(picking.t+d);
+
+function holdClock(svg){
+  let hand=null;
+  const read=e=>{
+    const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*280-CR, y=(e.clientY-r.top)/r.height*280-CR;
+    return {turn:(Math.atan2(x,-y)/(2*Math.PI)+1)%1, dist:Math.hypot(x,y)};
+  };
+  svg.addEventListener('pointerdown',e=>{
+    e.preventDefault(); try{ svg.setPointerCapture(e.pointerId); }catch{}
+    const p=read(e); if(p.dist<18) return;                     // the pin in the middle
+    hand=p.dist<(RH+RM)/2?'h':'m'; svg.classList.add(hand);
+    const h=Math.floor(picking.t/60), m=picking.t%60;
+    if(hand==='h') setTime((Math.round(p.turn*12)%12+(h<12?0:12))*60+m);     // the number you see is the hour you get
+    else{
+      const raw=p.turn*60, off=Math.abs((raw-m+90)%60-30);
+      if(off>2.5) setTime(h*60+Math.round(raw/5)*5%60);        // a tap lands on a five; grabbing the hand doesn't move it
+    }
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!hand||!picking) return;
+    const p=read(e), h=Math.floor(picking.t/60), m=picking.t%60;
+    if(p.dist<18) return;                                      // too close to the middle to mean anything
+    if(hand==='h'){                                            // the nearer of the two halves, so passing the top flips it
+      const n=Math.round(p.turn*12)%12, d=((n-h)%12+18)%12-6;
+      if(d) setTime(picking.t+d*60);
+    }else{
+      const n=Math.round(p.turn*60)%60, d=((n-m)%60+90)%60-30;
+      if(d) setTime(picking.t+d);                              // passing the top carries the hour along
+    }
+  });
+  ['pointerup','pointercancel'].forEach(k=>svg.addEventListener(k,()=>{ hand=null; svg.classList.remove('h','m'); }));
+}
+
 function pickTime(e){
   e.stopPropagation();                                         // rows and sheets listen for clicks too
   const b=e.target.closest('button'); if(!b||!picking) return;
-  const inp=picking.inp, v=parseHM(inp.value)||0, d=b.dataset;
-  if(d.done) return closePicker();
-  if(d.type){ inp.inputMode='numeric'; inp.blur(); inp.focus(); inp.select(); return; }
-  const x=new Date(), t=d.h!==undefined?+d.h*60+v%60 : d.m!==undefined?v-v%60+ +d.m : d.now?x.getHours()*60+x.getMinutes() : (v+ +d.step+1440)%1440;
-  inp.value=minLbl(t); markPicker();
-  if(d.m!==undefined||d.now) closePicker();
+  const {inp,t}=picking, d=b.dataset, x=new Date();
+  if(d.done) closePicker();
+  else if(d.type){ inp.inputMode='numeric'; inp.blur(); inp.focus(); inp.select(); }
+  else if(d.half!==undefined) setTime(t%720+ +d.half*60);
+  else if(d.step) moveTime(+d.step);
+  else if(d.now) setTime(x.getHours()*60+x.getMinutes());
 }
 function closePicker(cancel){
   if(!picking) return;
@@ -807,6 +888,9 @@ document.addEventListener('pointerdown',e=>{
 },true);
 document.addEventListener('input',e=>{ if(picking && e.target===picking.inp) markPicker(); });
 document.addEventListener('keydown',e=>{        // first in line, so Escape closes the picker and not the sheet
+  if(picking && e.target===picking.inp && (e.key==='ArrowUp'||e.key==='ArrowDown')){
+    e.preventDefault(); return moveTime((e.key==='ArrowUp'?1:-1)*(e.shiftKey?60:1));
+  }
   if(picking && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); closePicker(e.key==='Escape'); }
 },true);
 
@@ -1131,6 +1215,7 @@ function importJSON(file){
    ============================================================ */
 /* ---- changelog modal ---- */
 const CHANGELOG=[
+  {v:"3.2",date:"2026-12-23",label:"A clock to set the time",items:["Drag the hands, or tap a number: hours inside, minutes outside","Going past the top moves the hour along, like a real clock","It shows how long the block becomes while you drag"]},
   {v:"3.1",date:"2026-12-23",label:"Pick a time, see your water",items:["Tap any time to choose the hour and minutes, on phone and laptop. Typing still works, even just 930","Tap the water total to see when you logged each drink"]},
   {v:"3.0",date:"2026-12-23",label:"Your day as a dial",items:["The day is a 24 hour dial around the timer. Tap a striped gap to fill it, or a block to edit it","One tap on an activity fills a whole gap","Entries are a plain list; tap one to edit, and deleting can be undone","Time pickers instead of typing, and arrows to move between days","Everything you rarely need is under More"]},
   {v:"2.1",date:"2026-12-23",label:"Paste the token, done",items:["Sync settings only asks for the GitHub token; the repo is found automatically"]},
