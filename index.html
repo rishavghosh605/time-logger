@@ -3,423 +3,331 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Time Logger v2.1</title>
-<meta name="theme-color" content="#e3eaed" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16212a" media="(prefers-color-scheme: dark)">
+<title>Time Logger</title>
+<meta name="theme-color" content="#e8eef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141d24" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Time Logger">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
-  /* Colours. Every text colour is AA (4.5:1) on every surface it sits on. */
+  /* Category colours are for shapes and icons (3:1). Words stay in --txt/--dim (4.5:1). */
   :root{
     color-scheme:light dark;
-    --bg:#e3eaed; --surface:#f5f8f9; --sunk:#e8eef0; --edge:#c6d2d7; --field:#7d909a;
-    --txt:#1a2932; --dim:#435660; --on:#ffffff;
-    --study:#2b5f9e; --sadhana:#6c4c9c; --movement:#256849; --domestic:#835410; --sleep:#4a586e;
-    --water:#17637c; --gap:#51636d; --danger:#9c332c;
-    --hatch:#b4c2c8; --future:#edf2f3;
-    --glass:rgba(250,252,253,.66); --glass-solid:#f3f7f8; --sheet:rgba(247,250,251,.92);
-    --shine:rgba(255,255,255,.9); --scrim:rgba(35,52,62,.38); --glow:.34;
-    --shadow:0 18px 44px -20px rgba(30,55,70,.4);
+    --bg:#e8eef0; --card:#f8fafb; --press:#dbe4e7; --line:#cfdadf; --field:#72858f; 
+    --txt:#17252e; --dim:#4a5d68; --on:#fff;
+    --study:#2f6fb8; --sadhana:#7e57bd; --movement:#248259; --domestic:#b06a12; --sleep:#5f7089;
+    --water:#126c88; --gap:#5b6e79; --danger:#a8332b;
+    --track:#d6e0e4; --hatch:#748995; --scrim:rgba(24,38,47,.4); --sheet:rgba(247,250,251,.9);
+    --glow:20%; --tint:14%;
     --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   }
   @media (prefers-color-scheme:dark){
     :root{
-      --bg:#16212a; --surface:#1f2c36; --sunk:#293842; --edge:#364753; --field:#6f8592;
-      --txt:#e5edf0; --dim:#a9b9c2; --on:#14202a;
-      --study:#8fb9e9; --sadhana:#c4abea; --movement:#86cba8; --domestic:#e2b87c; --sleep:#a3b0c5;
-      --water:#84c5da; --gap:#93a4ae; --danger:#f0a49b;
-      --hatch:#4a5e6b; --future:#1b2731;
-      --glass:rgba(35,49,60,.66); --glass-solid:#23313c; --sheet:rgba(32,45,55,.93);
-      --shine:rgba(255,255,255,.14); --scrim:rgba(6,12,17,.6); --glow:.32;
-      --shadow:0 18px 44px -18px rgba(0,0,0,.6);
+      --bg:#141d24; --card:#1e2a33; --press:#2a3944; --line:#2e3d48; --field:#718693;
+      --txt:#e8eff2; --dim:#a6b7c0; --on:#101a21;
+      --study:#7db4f0; --sadhana:#c0a2f0; --movement:#74cda0; --domestic:#ebb468; --sleep:#9fb0ca;
+      --water:#74c6de; --gap:#93a5b0; --danger:#f3a49b;
+      --track:#24323c; --hatch:#5f7482; --scrim:rgba(4,9,13,.62); --sheet:rgba(20,29,36,.9);
+      --glow:17%; --tint:18%;
     }
   }
 
   *{box-sizing:border-box;margin:0;padding:0}
   [hidden]{display:none !important}
-  html{background:var(--bg);-webkit-text-size-adjust:100%}
-  body{color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    max-width:720px;margin:0 auto;-webkit-font-smoothing:antialiased;
-    padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
-      calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  /* the light behind the glass: takes the colour of whatever is running */
-  body::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
-    background:var(--run,var(--gap));opacity:var(--glow);transition:background-color .9s ease;
-    -webkit-mask:radial-gradient(ellipse 460px 300px at var(--gx,78%) 90px,#000,transparent);
-    mask:radial-gradient(ellipse 460px 300px at var(--gx,78%) 90px,#000,transparent)}
+  html{background:var(--bg);overflow-x:clip;-webkit-text-size-adjust:100%}
+  body{overflow-x:clip;color:var(--txt);font:16px/1.4 var(--sans);max-width:460px;margin:0 auto;-webkit-font-smoothing:antialiased;
+    padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
   button,input,select{font:inherit;color:inherit}
-  button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   :focus-visible{outline:2px solid var(--txt);outline-offset:2px}
-  .muted,.faint{color:var(--dim)}
+  h1,h2{font-family:var(--round);font-weight:700}
   .mono{font-variant-numeric:tabular-nums}
-  h1,h2{font-family:var(--round);font-weight:600}
+  .dim{color:var(--dim)}
 
-  /* ---------- header ---------- */
-  header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
-  h1{font-size:16px;white-space:nowrap}
-  #verBadge{background:none;border:0;color:var(--txt);font-size:14px;font-family:inherit;
-    min-width:44px;min-height:44px;border-radius:10px}
-  #dateLbl{white-space:nowrap;font-size:14px;color:var(--txt);text-align:right}
+  /* ---------- which day ---------- */
+  header{display:flex;align-items:center;gap:4px;min-height:56px}
+  .dayPick{position:relative;margin-right:auto;border-radius:12px}
+  .dayPick:focus-within{outline:2px solid var(--txt);outline-offset:4px}
+  h1{font-size:28px;line-height:1.1;letter-spacing:-.01em}
+  #dateLbl{font-size:14px;color:var(--dim)}
+  #datePicker{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+  .nav{min-height:44px;padding:0 12px;border-radius:22px;font-size:15px;font-weight:500;color:var(--dim);white-space:nowrap}
+  #moreBtn{background:var(--card);color:var(--txt);margin-left:4px;padding:0 16px}
 
-  /* ---------- glass: only the running timer and the sheets ---------- */
-  #now,.gpCard{background:var(--glass-solid);border:1px solid var(--edge);border-radius:24px;
-    box-shadow:inset 0 1px 0 var(--shine),var(--shadow)}
-  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-    #now{background:var(--glass);border-color:var(--shine);
-      -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
-    .gpCard{background:var(--sheet);border-color:var(--shine);
-      -webkit-backdrop-filter:blur(28px) saturate(1.4);backdrop-filter:blur(28px) saturate(1.4)}
-  }
-  @media (prefers-reduced-transparency:reduce){
-    #now,.gpCard{background:var(--glass-solid);border-color:var(--edge);
-      -webkit-backdrop-filter:none;backdrop-filter:none}
-    body::before{display:none}
-  }
-
-  /* ---------- now ---------- */
-  #now{padding:16px;margin:4px 0 12px;display:grid;grid-template-columns:1fr auto;
-    align-items:baseline;column-gap:12px}
-  #nowCat{font:600 20px/1.3 var(--round);color:var(--dim)}
-  #now.live #nowCat{color:var(--c)}
+  /* ---------- the day as a dial ---------- */
+  #now{position:relative;width:min(100%,336px,46dvh);min-width:272px;aspect-ratio:1;margin:4px auto 0}
+  #now::before{content:"";position:absolute;inset:-14%;border-radius:50%;pointer-events:none;z-index:-1;
+    background:radial-gradient(circle,color-mix(in srgb,var(--run,var(--gap)) var(--glow),transparent),transparent 68%);
+    transition:opacity .4s}
+  #tl svg{display:block;width:100%;height:auto;overflow:visible}
+  #tl path{fill:none;stroke-width:24}
+  .track{stroke:var(--track)}
+  .seg{cursor:pointer}
+  .hatch{stroke:var(--hatch);stroke-dasharray:1.5 4.5}
+  .hit{stroke:transparent;stroke-width:44 !important;pointer-events:stroke}
+  .gapfill{cursor:pointer;outline:none}
+  .gapfill:focus-visible .hatch,.seg:focus-visible{stroke:var(--txt);outline:none}
+  .hand{fill:var(--txt);stroke:var(--bg);stroke-width:3}
+  #tl text{font:500 12px var(--sans);fill:var(--dim);text-anchor:middle;dominant-baseline:central}
+  .face{position:absolute;inset:18%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    pointer-events:none;text-align:center}
+  #nowCat{font:600 19px/1.2 var(--round);display:flex;align-items:center;gap:7px}
+  #now.live #nowCat::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+  #nowTime{font:600 clamp(40px,13.2vw,50px)/1.15 var(--round);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+  #now:not(.live) #nowTime{font-size:clamp(34px,10.600vw,40px)}
   #nowSince{font-size:15px;color:var(--dim)}
-  #nowTime{grid-column:1/-1;font:400 clamp(56px,18vw,72px)/1.1 var(--round);
-    font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:2px 0 12px;color:var(--dim)}
-  #now.live #nowTime{color:var(--txt)}
-  #now .row{grid-column:1/-1;display:flex;gap:8px}
-  #note{flex:1;min-width:0;height:48px;padding:0 14px;border-radius:14px;
-    background:var(--surface);border:1px solid var(--field)}
-  #note::placeholder,.syIn::placeholder,td input::placeholder{color:var(--dim);opacity:1}
-  #note:disabled{border-color:var(--edge);background:transparent;opacity:1}
 
-  /* ---------- buttons ---------- */
-  .act{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--edge);
-    background:var(--surface);font-size:15px;font-weight:500;white-space:nowrap}
-  .act:disabled{color:var(--dim);background:transparent;cursor:default}
-  .act.primary,#stopBtn:not(:disabled){background:var(--txt);border-color:var(--txt);color:var(--bg);font-weight:600}
-  #stopBtn{height:48px;padding:0 22px}
+  /* ---------- note + stop, same height as the prompt so nothing jumps ---------- */
+  .row{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;margin:6px 0 14px}
+  #ask{font:600 17px var(--round)}
+  #note{flex:1;min-width:0;height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--field);background:var(--card)}
+  ::placeholder{color:var(--dim);opacity:1}
+  #stopBtn{height:48px;padding:0 24px;border-radius:24px;background:var(--txt);color:var(--bg);font-weight:600}
 
-  #cats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
-  .cat{grid-column:span 2;min-height:60px;padding:8px 12px;border-radius:16px;text-align:left;
-    background:var(--surface);border:1px solid var(--edge);
-    font:600 16px/1.25 var(--round);display:flex;flex-wrap:wrap;align-items:center;
-    align-content:center;column-gap:8px;transition:background-color .2s,transform .12s}
-  .cat:nth-child(-n+2){grid-column:span 3}
-  .cat .bar{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
-  .cat .sub,.cat .stop{font:400 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
-  .cat .sub{display:none;color:var(--dim)}
-  .cat .stop{display:none}
-  .cat.on{background:var(--c);border-color:var(--c);color:var(--on)}
-  .cat.on .bar{display:none}
-  .cat.on .stop{display:block;flex-basis:100%}
-  .cat:active{transform:scale(.98)}
-  @media (max-width:599px){
-    #cats{display:flex;flex-wrap:wrap}
-    .cat{flex:0 1 calc(50% - 4px);min-width:0;flex-wrap:nowrap}
-    .cat.on{flex-wrap:wrap}
-    .cat:nth-child(n+3){flex-shrink:0;flex-basis:calc((100% - 16px)*.36);padding:8px 9px;font-size:15px;column-gap:6px}
-    .cat:nth-child(5){flex-basis:calc((100% - 16px)*.28)}
-    .cat:nth-child(n+3) .bar{width:8px;height:8px}
-  }
+  /* ---------- the five activities ---------- */
+  .cats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .cat{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;font-size:13px;font-weight:500;border-radius:16px;min-width:0}
+  .cat .disc{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--c);
+    background:color-mix(in srgb,var(--c) var(--tint),var(--card));transition:background-color .25s,color .25s,transform .12s}
+  .cat svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cat.on .disc{background:var(--c);color:var(--on)}
+  .cat.on{font-weight:700}
+  .cat:active .disc{transform:scale(.92)}
 
   /* ---------- water ---------- */
-  #water{display:grid;grid-template-columns:repeat(4,1fr);gap:0 8px;align-items:center}
-  .wHead{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:44px}
-  .wl{font:600 16px var(--round)}
-  #wTot{color:var(--water);font-weight:600}
-  #water [data-ml]{min-height:44px;border-radius:14px;border:1px solid var(--edge);
-    background:var(--surface);font-size:15px;font-weight:500;white-space:nowrap}
-  #water [data-ml]:active{background:var(--water);border-color:var(--water);color:var(--on)}
-  #wUndo{margin-left:auto;margin-right:-10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;
-    background:none;color:var(--dim);font-size:15px;text-decoration:underline;
-    text-decoration-color:var(--field);text-underline-offset:3px}
-
-  /* ---------- day: timeline and totals ---------- */
-  .sect{margin-top:28px}
-  .sHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  #water{margin-top:18px}
+  .head{display:flex;align-items:baseline;gap:8px;min-height:32px}
   h2{font-size:18px}
-  .hint{font-size:14px;color:var(--dim)}
-  #datePicker{min-height:44px;max-width:100%;padding:0 10px;border-radius:14px;
-    border:1px solid var(--edge);background:var(--surface);cursor:pointer}
-  #tl{height:48px;display:flex;overflow:hidden;border-radius:12px;background:var(--future);
-    border:1px solid var(--edge)}
-  #tl div{height:100%;flex:none}
-  #tl .seg{box-shadow:inset -1px 0 0 var(--bg)}
-  .gapfill{cursor:pointer;background:repeating-linear-gradient(135deg,
-    var(--hatch) 0 2px,var(--surface) 2px 7px)}
-  .gapfill:focus-visible{outline-offset:-3px}
-  #tlAxis{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin:4px 0 2px}
+  #wTot{font:600 18px var(--round);color:var(--water)}
+  .txtBtn{color:var(--dim);font-size:15px;min-height:44px;padding:0 10px;margin:-8px -10px -8px auto;border-radius:10px}
+  .seg4{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:16px;overflow:hidden;margin-top:4px}
+  .seg4 button{min-height:48px;font-size:15px;font-weight:500;border-left:1px solid var(--line)}
+  .seg4 button:first-child{border:0}
+  .seg4 button:active{background:var(--water);color:var(--on)}
 
-  #totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .tot{background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:10px 12px;
-    cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  /* ---------- how the day went ---------- */
+  .day{margin-top:26px}
+  #totals{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:4px -10px 0}
+  .tot{text-align:left;padding:8px 10px;border-radius:12px;min-height:56px}
   .tot .k{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:6px}
-  .tot .k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-  .tot[data-cat=Gap] .k::before{border:1px solid var(--c);
-    background:repeating-linear-gradient(135deg,var(--c) 0 1px,transparent 1px 3px)}
-  .tot .v{font:600 18px/1.4 var(--round);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tot .p{font-size:13px;color:var(--dim)}
-  .tot.sel{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
-  .tot.sel .k{color:var(--c);font-weight:600}
+  .tot .k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .tot[data-cat=Gap] .k::before{background:none;border:2px dotted var(--c)}
+  .tot .v{font:600 18px/1.35 var(--round);font-variant-numeric:tabular-nums}
+  .tot.zero .v{color:var(--dim);font-weight:400}
+  .tot.sel{background:color-mix(in srgb,var(--c) var(--tint),var(--card));box-shadow:inset 0 0 0 1.5px var(--c)}
+  #combo{display:none;align-items:center;gap:8px;margin-top:6px}
+  #combo.on{display:flex}
+  #comboVal{font:600 16px var(--round)}
 
-  #combo{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;
-    transition:grid-template-rows .25s ease,opacity .2s,visibility .25s}
-  #combo.on{grid-template-rows:1fr;visibility:visible;opacity:1}
-  #comboInner{overflow:hidden;min-height:0;display:flex;align-items:center;flex-wrap:wrap;gap:0 14px}
-  #comboLabel{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:15px;padding:8px 0}
-  .chip{color:var(--c);font-weight:600}
-  #comboVal{font:600 20px var(--round);font-variant-numeric:tabular-nums}
-  #comboPct{font-size:14px;color:var(--dim);margin-left:8px}
-  #comboClear,#filterClear,.del,.rm{background:none;border:0;border-radius:10px;min-height:44px;
-    padding:0 10px;color:var(--dim);font-size:15px;text-decoration:underline;
-    text-decoration-color:var(--field);text-underline-offset:3px}
-  #comboClear{margin-left:auto;padding-right:2px}
+  #list{margin-top:14px;background:var(--card);border-radius:18px;overflow:hidden}
+  .ent+.ent{border-top:1px solid var(--line)}
+  .eRow{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:0 12px;align-items:center;
+    text-align:left;padding:10px 16px;min-height:60px}
+  .eRow::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .eRow b{font-weight:600;display:block}
+  .eRow small{font-size:14px;color:var(--dim);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .eRow span:last-child{text-align:right}
+  .fill{font-weight:600;color:var(--txt);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--field)}
+  .eRow.isGap::before{background:none;border:2px dotted var(--gap)}
+  .edit{padding:2px 16px 14px 38px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .edit label,.gpRow label{font-size:14px;color:var(--dim);display:block;min-width:0}
+  .edit .wide{grid-column:1/-1}
+  .edit input,.edit select,.gpRow input,.gpRow select,.syIn{display:block;width:100%;height:44px;margin-top:4px;padding:0 12px;
+    border:1px solid var(--field);border-radius:12px;background:var(--bg);color:var(--txt);font-size:16px;-webkit-appearance:none;appearance:none}
+  .edit select,.gpRow select{-webkit-appearance:auto;appearance:auto}
+  .eFoot{grid-column:1/-1;display:flex;justify-content:space-between;margin:0 -10px -6px}
+  .eFoot button{min-height:44px;padding:0 10px;font-weight:600;border-radius:10px}
+  .del,.rm{color:var(--danger)}
+  .empty{color:var(--dim);padding:18px 16px}
 
-  /* ---------- entries ---------- */
-  #filterNote{display:flex;align-items:center;justify-content:space-between;gap:8px;
-    font-size:15px;color:var(--dim)}
-  #filterNote strong{color:var(--txt)}
-  #filterClear{margin-right:-10px;white-space:nowrap}
-  table{width:100%;border-collapse:collapse;font-size:15px}
-  th{text-align:left;font-size:14px;font-weight:500;color:var(--dim);padding:0 8px 8px 0}
-  td{padding:6px 8px 6px 0;border-top:1px solid var(--edge);vertical-align:middle;white-space:nowrap}
-  tr.live td{height:57px}
-  td:last-child,th:last-child{padding-right:0;text-align:right}
-  td.cat-cell::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;
-    background:var(--c);margin-right:8px;vertical-align:middle}
-  td .pill{font-weight:600;color:var(--c)}
-  td input,td select{height:44px;border:1px solid transparent;border-radius:10px;
-    background:var(--surface);font-size:16px}
-  td select{padding:0 4px;width:118px}
-  td input{padding:0 10px;width:100%}
-  td input[data-f=note]{text-overflow:ellipsis}
-  td input.t{width:62px;padding:0 4px;text-align:center;font-variant-numeric:tabular-nums}
-  .del{margin-right:-10px}
-  .empty{color:var(--dim);padding:20px 0;border-top:1px solid var(--edge)}
-
-  @media (max-width:599px){
-    thead{display:none}
-    table,tbody{display:block}
-    tr{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;
-      padding:12px 0;border-top:1px solid var(--edge)}
-    td,tr.live td{padding:0;border:0;height:auto}
-    td:nth-child(3){text-align:right}
-    td:nth-child(4){grid-column:1/3}
-    tr.live td:nth-child(4){grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
-    tr.live td:last-child{display:none}
-    td select{width:108px}
-    td input.t{width:58px;padding:0}
-  }
-
-  /* ---------- footer: rare actions ---------- */
-  footer{margin-top:32px;padding-top:12px;border-top:1px solid var(--edge);display:flex;
-    flex-wrap:wrap;justify-content:space-between;gap:4px 24px}
-  .fRow{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;margin:0 -10px}
-  #dirty{font-size:15px;color:var(--dim);padding:0 10px}
-  #dirty.on{color:var(--domestic)}
-  footer .act{border-color:transparent;background:none;padding:0 10px;color:var(--dim)}
-  #syncBtn{color:var(--txt)}
-  #syncBtn.busy{opacity:.6;pointer-events:none}
-  #syncBtn.ok{color:var(--movement)}
-  #syncBtn.err{color:var(--danger)}
-
-  @media (max-width:599px){
-    #dirty{flex-basis:100%}
-    .fRow:last-child{gap:0}
-    .fRow:last-child .act{font-size:14px;padding:0 8px 0 10px}
-  }
+  footer{margin-top:14px;text-align:center}
+  #dirty{font-size:14px;color:var(--dim);min-height:44px;padding:0 14px;border-radius:22px}
+  #dirty.on{color:var(--txt);font-weight:600}
 
   /* ---------- sheets ---------- */
-  #syncModal,#gapModal{position:fixed;inset:0;z-index:999;display:flex;background:var(--scrim);
-    overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-  .gpCard{width:100%;max-width:440px;margin:auto;padding:20px}
-  .gpHead{font:600 20px/1.3 var(--round);display:flex;flex-wrap:wrap;justify-content:space-between;
-    align-items:baseline;gap:2px 12px;margin-bottom:14px}
-  #gapRange{font:400 15px system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}
-  .gpCard>.act{width:100%;margin-bottom:8px;text-align:left}
-  .gpOr{font-size:15px;color:var(--dim);margin:10px 0 8px}
-  .gpRow{display:grid;grid-template-columns:minmax(0,1fr) 68px auto 68px;align-items:center;
-    gap:6px 8px;margin-bottom:8px}
-  .gpRow select,.gpRow input,.syIn{height:48px;width:100%;border-radius:12px;border:1px solid var(--field);
-    background:var(--surface);padding:0 10px;font-size:16px}
-  .gpRow input{padding:0 4px;text-align:center;font-variant-numeric:tabular-nums}
-  .gpRow .rm{grid-column:1/-1;justify-self:end;margin:-4px -10px 0 0}
-  .gpRow:only-child .rm{display:none}
-  .gpAdd{width:100%;min-height:44px;border:1px dashed var(--field);border-radius:12px;
-    background:none;font-size:15px}
-  .gpFoot{display:flex;gap:8px;margin-top:18px}
-  .gpFoot .act{flex:1}
-  .gpFoot #syForget{flex:none;margin-right:auto;margin-left:-10px;padding:0 10px;background:none;
-    border-color:transparent;color:var(--danger)}
-  .syL{display:block;font-size:15px;font-weight:600;margin:16px 0 6px}
-  .syL .faint{display:block;font-size:14px;font-weight:400}
-  .syNote{font-size:14px;color:var(--dim);margin-top:8px}
+  .sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim)}
+  .gpCard{width:100%;max-width:460px;max-height:92dvh;overflow:auto;padding:20px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius:28px 28px 0 0;background:var(--bg);animation:up .28s cubic-bezier(.2,.8,.2,1)}
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    .gpCard{background:var(--sheet);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5)}
+  }
+  @keyframes up{from{transform:translateY(40px);opacity:0}}
+  .gpCard:focus{outline:none}
+  .gpHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .gpHead h2{font-size:22px;line-height:1.2}
+  .gpHead .dim{font-size:15px}
+  .close{min-height:44px;padding:0 10px;margin:-8px -6px 0 0;font-weight:600;border-radius:10px}
+  .group{background:var(--card);border-radius:18px;overflow:hidden;margin-top:12px}
+  .act{width:100%;min-height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+  .act+.act{border-top:1px solid var(--line)}
+  .act:disabled{color:var(--dim);cursor:default}
+  .act.warn{color:var(--danger)}
+  .act .dim{font-size:15px;white-space:nowrap}
+  #syncBtn.busy{opacity:.55;pointer-events:none}
+  #syncBtn.err{color:var(--danger)}
+  .big{width:100%;min-height:52px;border-radius:26px;background:var(--txt);color:var(--bg);font-weight:600;margin-top:16px}
+  .big:disabled{opacity:.6}
+  .gpRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding:12px 14px 14px;background:var(--card);border-radius:18px}
+  .gpRow label:first-child{grid-column:1/-1}
+  input[type=time]::-webkit-calendar-picker-indicator{display:none}
+  input[type=time]::-webkit-date-and-time-value{text-align:left}
+  .rm{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 10px;margin:-2px 0 -10px -10px;font-weight:600}
+  #gapParts:not(:has(.gpRow:nth-child(3))) .rm{display:none}
+  .note{font-size:15px;color:var(--dim)}
+  .syL{display:block;font-weight:600;margin-top:14px}
+  .clItem{margin-top:16px}
+  .clItem ul{margin:4px 0 0 18px;color:var(--dim);font-size:15px}
 
-  .clCard{position:fixed;z-index:999;left:max(16px,env(safe-area-inset-left));
-    top:max(56px,calc(env(safe-area-inset-top) + 48px));width:min(440px,calc(100vw - 32px));
-    max-height:calc(100vh - 88px);max-height:calc(100dvh - 88px);
-    margin:0;padding:0 20px;overflow:auto;font-size:15px;background:var(--glass-solid) !important}
-  .clCard .gpHead{padding-top:20px}
-  .clCard .clItem{margin-bottom:16px}
-  .clCard .clItem div{color:var(--dim);font-size:14px}
-  .clCard ul{margin:4px 0 0 18px;color:var(--dim)}
-  .clFoot{position:sticky;bottom:0;padding:12px 0 16px;background:var(--glass-solid);text-align:right}
-
-  #toast{position:fixed;z-index:1000;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
-    width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;
-    background:var(--txt);color:var(--bg);font-size:15px;pointer-events:none;opacity:0;
-    transform:translate(-50%,12px);transition:transform .25s ease,opacity .2s}
+  #toast{position:fixed;z-index:60;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;
+    width:max-content;max-width:calc(100vw - 32px);min-height:48px;padding:6px 20px;border-radius:24px;background:var(--txt);color:var(--bg);
+    font-size:15px;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:transform .25s,opacity .2s}
   #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast button{pointer-events:auto;min-height:44px;margin:-4px -12px -4px 4px;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+  .dayPick{min-width:0} h1,#dateLbl{white-space:nowrap}
+  @media (max-width:430px){
+    .nav{padding:0 9px} #moreBtn{padding:0 14px}
+    header:has(#nextDay:not([hidden])) h1{font-size:22px}
+  }
+  @media (max-width:350px){.cat{font-size:12px} .cats{gap:2px} #dateLbl{font-size:13px}}
 
   @media (hover:hover){
-    .cat:not(.on):hover,.act:not(.primary):not(#stopBtn):not(:disabled):hover,
-    #water [data-ml]:not(:active):hover,.tot:hover{background:var(--sunk)}
-    footer .act:not(:disabled):hover{color:var(--txt)}
-    .gapfill:hover{background:var(--hatch)}
-    #wUndo:hover,#comboClear:hover,#filterClear:hover{color:var(--txt)}
-    .del:hover,.rm:hover{color:var(--danger)}
-    td input:hover,td select:hover{border-color:var(--field)}
+    .nav:hover,.seg4 button:not(:active):hover,.act:not(:disabled):hover,.eRow:hover,.tot:not(.sel):hover,.txtBtn:hover,.close:hover,#dirty:hover{background:var(--press)}
+    .cat:not(.on):hover .disc{background:color-mix(in srgb,var(--c) 26%,var(--card))}
+    .gapfill:hover .hatch{stroke:var(--txt)}
+    .seg:hover{opacity:.82}
+    #stopBtn:hover,.big:not(:disabled):hover{opacity:.88}
   }
-
-  /* ---------- tablet ---------- */
   @media (min-width:600px){
-    body{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
-    #now{padding:20px 24px 24px}
-    #cats{grid-template-columns:repeat(5,1fr)}
-    .cat,.cat:nth-child(-n+2){grid-column:auto;min-height:84px;font-size:16px}
-    .cat .sub{display:block;flex-basis:100%;margin-top:2px}
-    .cat.on .sub{display:none}
+    .sheet{align-items:center;padding:24px}
+    .gpCard{border-radius:28px;padding:22px 20px 20px}
   }
-  /* ---------- laptop: controls left, the day right ---------- */
-  @media (min-width:1000px){
-    body{max-width:1240px;--gx:24%}
-    main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:0 48px;align-items:start}
-    #cats{grid-template-columns:1fr;gap:6px}
-    .cat,.cat:nth-child(-n+2){min-height:50px;padding:0 16px;flex-wrap:nowrap}
-    .cat .sub,.cat.on .stop{flex:none;margin:0 0 0 auto;font-size:14px}
-    .day>.sect:first-child{margin-top:4px}
-    #totals{grid-template-columns:repeat(6,1fr)}
-    #nowTime{font-size:68px}
+  /* ---------- laptop: do on the left, look on the right ---------- */
+  @media (min-width:880px){
+    body{max-width:980px;padding:20px 32px 32px}
+    main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:0 64px;align-items:start}
+    .do{position:sticky;top:12px}
+    #now{width:min(336px,44dvh)}
+    .day{margin-top:12px}
+    footer{text-align:left;margin-left:430px}
   }
-  @media (min-width:1000px) and (min-height:760px){.do{position:sticky;top:8px}}
-
-  @media (prefers-reduced-motion:reduce){
-    *,*::before,*::after{transition:none !important;animation:none !important}
-    .cat:active{transform:none}
-  }
+  @media (prefers-reduced-transparency:reduce){.gpCard{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none} #now::before{display:none}}
+  @media (prefers-reduced-motion:reduce){*,*::before{transition:none !important;animation:none !important}}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Time Logger <button id="verBadge" title="See what changed" aria-label="Version 2.1, see what changed">v2.1</button></h1>
-  <div id="dateLbl" class="mono"></div>
+  <div class="dayPick">
+    <h1 id="sectDayLabel">Today</h1>
+    <div id="dateLbl"></div>
+    <select id="datePicker" aria-label="Choose a day"></select>
+  </div>
+  <button class="nav" id="prevDay"></button>
+  <button class="nav" id="nextDay" hidden></button>
+  <button class="nav" id="moreBtn">More</button>
 </header>
 
 <main>
 <div class="do">
   <div id="now">
-    <div id="nowCat">Nothing running</div>
-    <div id="nowSince" class="mono"></div>
-    <div id="nowTime" class="mono">00:00:00</div>
-    <div class="row">
-      <input type="text" id="note" placeholder="Add a note (optional)" aria-label="Note for the running activity" disabled>
-      <button class="act warn" id="stopBtn" disabled>Stop</button>
-    </div>
-  </div>
-
-  <div id="cats" role="group" aria-label="Start a category"></div>
-
-  <div id="water" role="group" aria-label="Log water">
-    <div class="wHead">
-      <span class="wl">Water</span>
-      <span id="wTot" class="mono">0.00 L</span>
-      <button id="wUndo" hidden>Undo</button>
-    </div>
-    <button data-ml="250">250 ml</button>
-    <button data-ml="500">500 ml</button>
-    <button data-ml="750">750 ml</button>
-    <button data-ml="1000">1 L</button>
-  </div>
-</div>
-
-<div class="day">
-  <section class="sect">
-    <div class="sHead">
-      <h2 id="sectDayLabel">Today</h2>
-      <select id="datePicker" aria-label="Day to show"></select>
-    </div>
     <div id="tl"></div>
-    <div id="tlAxis" class="mono" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-    <p class="hint">Striped parts are gaps. Tap one to fill it.</p>
-  </section>
-
-  <section class="sect">
-    <div class="sHead">
-      <h2>Totals</h2>
-      <span class="hint">Tap to combine and filter</span>
+    <div class="face">
+      <div id="nowCat"></div>
+      <div id="nowTime" class="mono"></div>
+      <div id="nowSince" class="mono"></div>
     </div>
-    <div id="totals"></div>
-    <div id="combo"><div id="comboInner"></div></div>
-  </section>
+  </div>
 
-  <section class="sect">
-    <div class="sHead"><h2>Entries</h2></div>
-    <div id="list"></div>
+  <div class="row">
+    <div id="ask">What are you doing now?</div>
+    <input type="text" id="note" placeholder="Add a note" aria-label="Note for what is running" enterkeyhint="done" hidden>
+    <button id="stopBtn" hidden>Stop</button>
+  </div>
+
+  <div id="cats" class="cats" role="group" aria-label="Start an activity"></div>
+
+  <section id="water" aria-label="Water">
+    <div class="head"><h2>Water</h2><span id="wTot" class="mono"></span><button id="wUndo" class="txtBtn" hidden>Undo</button></div>
+    <div class="seg4">
+      <button data-ml="250">250 ml</button><button data-ml="500">500 ml</button><button data-ml="750">750 ml</button><button data-ml="1000">1 L</button>
+    </div>
   </section>
 </div>
+
+<section class="day">
+  <h2>Time spent</h2>
+  <div id="totals"></div>
+  <div id="combo"><span id="comboVal" class="mono"></span><button id="comboClear" class="txtBtn">Show all</button></div>
+  <div id="list"></div>
+</section>
 </main>
 
-<footer>
-  <div class="fRow">
-    <span id="dirty">Nothing logged yet</span>
-    <button class="act" id="syncBtn">Sync now</button>
+<footer><button id="dirty"></button></footer>
+
+<div class="sheet" id="moreModal" role="dialog" aria-modal="true" aria-label="More" hidden><div class="gpCard" tabindex="-1">
+  <div class="gpHead"><h2>More</h2><button class="close">Done</button></div>
+  <div class="group"><button class="act" id="addBtn">Add time by hand</button></div>
+  <div class="group">
+    <button class="act" id="syncBtn"><span>Sync now</span><span class="dim" id="syState"></span></button>
     <button class="act" id="syCfg">Sync settings</button>
   </div>
-  <div class="fRow">
-    <button class="act" id="addBtn">Manual entry</button>
-    <button class="act" id="impBtn">Import JSON</button>
-    <button class="act" id="expBtn" disabled>Export JSON</button>
-    <button class="act warn" id="clrBtn">Clear…</button>
+  <div class="group">
+    <button class="act" id="impBtn">Import a file</button>
+    <button class="act" id="expBtn">Export a file</button>
+    <button class="act" id="clrBtn">Clear this device</button>
   </div>
-</footer>
+  <div class="group"><button class="act" id="verBadge"><span>What’s new</span><span class="dim">Version 3.0</span></button></div>
+</div></div>
 
-<div id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syHead" hidden>
-  <div class="gpCard">
-    <div class="gpHead" id="syHead">Sync settings</div>
-    <p class="syNote">Data is stored in your <strong>private</strong> GitHub repo, one file per day. This page never sends it anywhere else.</p>
-    <label class="syL" for="syTok">GitHub token <span class="faint">Paste it here. It connects by itself.</span></label>
-    <input class="syIn" id="syTok" type="password" placeholder="github_pat_…" autocomplete="off">
-    <p class="syNote">Stored only in this browser's localStorage. Never committed, never leaves this device except as an auth header to api.github.com.</p>
-    <div class="gpFoot">
-      <button class="act" id="syForget">Forget token</button>
-      <button class="act" id="syCancel">Cancel</button>
-      <button class="act primary" id="sySave">Connect</button>
+<div class="sheet" id="gapModal" role="dialog" aria-modal="true" aria-labelledby="gapHead" hidden><div class="gpCard" tabindex="-1">
+  <div class="gpHead"><div><h2 id="gapHead"></h2><div id="gapRange" class="dim mono"></div></div><button class="close">Cancel</button></div>
+  <div id="gapQuick">
+    <div class="cats" id="gapCats"></div>
+    <div class="group">
+      <button class="act" id="gapPrev"></button>
+      <button class="act" id="gapNext"></button>
+      <button class="act" id="gapSplit">Split between several</button>
     </div>
   </div>
-</div>
-
-<div id="gapModal" role="dialog" aria-modal="true" aria-labelledby="gapHead" hidden>
-  <div class="gpCard">
-    <div class="gpHead" id="gapHead">Fill gap <span id="gapRange"></span></div>
-
-    <button class="act" id="gapPrev" hidden></button>
-    <button class="act" id="gapNext" hidden></button>
-    <div id="gapOr" class="gpOr" hidden>Or choose what you did</div>
-
+  <div id="gapSplitBox">
     <div id="gapParts"></div>
-    <button class="gpAdd" id="gapAdd">Add another category</button>
-
-    <div class="gpFoot">
-      <button class="act" id="gapCancel">Cancel</button>
-      <button class="act primary" id="gapOk">Fill gap</button>
-    </div>
+    <button class="txtBtn" id="gapAdd" style="margin:4px 0 0 -10px">Add another</button>
+    <button class="big" id="gapOk">Add</button>
   </div>
-</div>
+</div></div>
 
-<input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+<div class="sheet" id="clearModal" role="dialog" aria-modal="true" aria-labelledby="clHead" hidden><div class="gpCard" tabindex="-1">
+  <div class="gpHead"><h2 id="clHead">Clear this device</h2><button class="close">Cancel</button></div>
+  <p class="note" id="clrNote"></p>
+  <div class="group">
+    <button class="act warn" data-clr="1"><span>Everything before today</span><span class="dim"></span></button>
+    <button class="act warn" data-clr="2"><span id="clrDay"></span><span class="dim"></span></button>
+    <button class="act warn" data-clr="3"><span>Everything</span><span class="dim"></span></button>
+  </div>
+</div></div>
 
+<div class="sheet" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syHead" hidden><div class="gpCard" tabindex="-1">
+  <div class="gpHead"><h2 id="syHead">Sync settings</h2><button class="close" id="syCancel">Cancel</button></div>
+  <p class="note">Your log is kept in your own private GitHub repo, so your phone and laptop stay the same.</p>
+  <label class="syL" for="syTok">GitHub token</label>
+  <input class="syIn" id="syTok" type="password" placeholder="Paste it here" autocomplete="off">
+  <p class="note" style="margin-top:8px">It connects by itself. The token stays on this device.</p>
+  <button class="big" id="sySave">Connect</button>
+  <button class="act" id="syForget" style="justify-content:center;color:var(--danger);margin-top:4px">Forget token</button>
+</div></div>
+
+<div class="sheet" id="newsModal" role="dialog" aria-modal="true" aria-label="What’s new" hidden><div class="gpCard" tabindex="-1">
+  <div class="gpHead"><h2>What’s new</h2><button class="close">Done</button></div>
+  <div id="news"></div>
+</div></div>
+
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -573,35 +481,15 @@ function availableDates(){
   return [...s].sort().reverse();   // newest first
 }
 
-const dateLbl = d => new Date(d+'T12:00:00').toLocaleDateString('en-GB',
-  {weekday:'short',day:'numeric',month:'short',year:'numeric'});
-
-function updateDatePicker(){
-  const sel = document.getElementById('datePicker');
-  const dates = availableDates();
-  // rebuild only if options changed
-  const cur = [...sel.options].map(o=>o.value).join('|');
-  if(cur === dates.join('|')) return;
-  const prev = sel.value;
-  sel.innerHTML = dates.map(d=>`<option value="${d}">${dateLbl(d)}</option>`).join('');
-  sel.value = dates.includes(prev) ? prev : dates[0];
-  viewDate = sel.value;
-}
-
 function markDirty(){
-  dirty = (entries.length>0 || active!==null);
-  const el = document.getElementById('dirty');
-  el.className = dirty ? 'on' : '';
-  const n = entries.length + (active?1:0);
-  el.textContent = dirty ? `${n} entr${n===1?'y':'ies'} on this device only`
-                         : 'Nothing logged yet';
-  document.getElementById('expBtn').disabled = (entries.length===0 && !active && !water.length);
-  saveState();   // saves only when something changed
-  if(sy.repo && sy.tok){               // with sync on, 'dirty' means not on GitHub yet
-    dirty = dirtyDays.size>0;
-    el.className = dirty ? 'on' : '';
-    el.textContent = dirty ? 'Changes waiting to sync' : (syLast ? 'Synced '+hhmm(syLast) : 'Not synced yet');
-  }
+  saveState();                         // saves only when something changed
+  const on=!!(sy.repo && sy.tok);
+  dirty = on ? dirtyDays.size>0 : (entries.length>0 || active!==null || water.length>0);
+  const text = !on ? 'Only on this device. Turn on sync'
+    : syErr ? 'Not synced: '+syErr : dirty ? 'Syncing…' : syLast ? 'Synced '+hhmm(syLast) : 'Connecting…';
+  el('dirty').textContent=text; el('dirty').className = !on||syErr ? 'on' : '';
+  el('syState').textContent = on ? (syLast?hhmm(syLast):'') : 'Off';
+  el('expBtn').disabled = !entries.length && !active && !water.length;
 }
 
 /* ============================================================
@@ -622,268 +510,272 @@ function startCat(cat){
   closeActive(now);                          // R3 — no gap
   active = {id:uuid(), category:cat, start:now, note:""};  // R1, R2
   render();
-  document.getElementById('note').focus();
+  if(matchMedia('(hover:hover)').matches) document.getElementById('note').focus();   // no keyboard popping up on a phone
 }
 
 /* ============================================================
-   RENDER
+   RENDER  (v3.0)
+   Runs every second while a timer is on. put() only touches the page when the
+   markup really changed, so a tap is never lost to a rebuild mid-press.
    ============================================================ */
+const el = id => document.getElementById(id);
+function put(node, html){
+  if(node._html===html) return;
+  const f=document.activeElement, k=node.contains(f) && f.dataset && f.dataset.k;
+  node.innerHTML=html; node._html=html;
+  if(k){ const n=[...node.querySelectorAll('[data-k]')].find(x=>x.dataset.k===k); if(n) n.focus({preventScroll:true}); }
+}
+const fmtDur = m => Math.floor(m/60)+"h "+pad(m%60)+"m";
+const durLbl = m => m<60 ? m+"m" : fmtDur(m);
+const minLbl = m => { m=Math.round(m); return pad(Math.floor(m/60)%24)+":"+pad(m%60); };
+const plural = (n,w) => n+' '+w+(n===1?'':w==='entry'?'':'s');
+const escapeHtml = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const escapeAttr = escapeHtml;
+const shiftDay = (d,n) => { const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return dayKey(x); };
+const dayName  = (d,o) => new Date(d+'T12:00:00').toLocaleDateString('en-GB',o);
+
+const ICON = {
+  Study:'<path d="M12 6.8c-2-1.6-5-2-8-1.2v12.6c3-.8 6-.4 8 1.2 2-1.6 5-2 8-1.2V5.600c-3-.8-6-.4-8 1.200zM12 6.800v12.600"/>',
+  Sadhana:'<circle cx="12" cy="5.200" r="2.400"/><path d="M12 10.200v4.600M12 10.200c-3.200.4-4.700 2.400-5.600 5.200M12 10.200c3.200.4 4.700 2.400 5.600 5.200M4.400 19.400h15.200c-1.600-2.600-4.200-4.200-7.600-4.600-3.400.4-6 2-7.600 4.600z"/>',
+  Movement:'<circle cx="13.600" cy="4.600" r="2"/><path d="M12.600 8.600l-1.500 5.700 3.200 2.700.900 4M11.100 14.300l-1.100 3.400-2.900 2.700M12.600 8.600L9 10.200l-1.100 3.200M12.900 8.900l2.200 2.900 2.900.800"/>',
+  Domestic:'<path d="M3.800 11.200L12 4.200l8.200 7M6 9.600v10h12v-10M10 19.600v-5.200h4v5.200"/>',
+  Sleep:'<path d="M19.600 14.300A8.200 8.200 0 1 1 9.700 4.400a6.600 6.600 0 0 0 9.900 9.900z"/>'
+};
+const catBtns = () => CATS.map(c=>`<button class="cat" data-cat="${c.id}" style="--c:${c.hex}"><span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.id]}</svg></span>${c.id}</button>`).join('');
+
+let openId = null;                       // the entry being edited
+let lastToday = dayKey(new Date());
+
 function render(){
-  const now = new Date();
-  document.getElementById('dateLbl').textContent =
-    now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  const now = new Date(), today = dayKey(now);
+  if(today!==lastToday){ if(viewDate===lastToday) viewDate=today; lastToday=today; }   // past midnight
+  const isToday = viewDate===today;
+  const list = viewEntries().slice().sort((a,b)=>a.start-b.start);
+  const t = computeTotals(list,now,isToday);
+  const logged = Object.values(t).reduce((a,b)=>a+b,0);
 
-  /* --- now panel --- */
-  const nowEl=document.getElementById('now'), catEl=document.getElementById('nowCat'),
-        tEl=document.getElementById('nowTime'), sEl=document.getElementById('nowSince');
-  if(active){
-    const ms = now - active.start, s=Math.floor(ms/1000);
-    nowEl.className='live';
-    nowEl.style.setProperty('--c', CATMAP[active.category].hex);
-    document.documentElement.style.setProperty('--run', CATMAP[active.category].hex);
-    catEl.textContent = active.category;
-    tEl.textContent = pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);
-    sEl.textContent = "since "+hhmm(active.start);
+  renderDay(today);
+
+  /* --- the face of the dial: the timer today, the day's total otherwise --- */
+  const live = !!active && isToday, box = el('now');
+  box.className = live?'live':'';
+  if(live){
+    const s=Math.max(0,Math.floor((now-active.start)/1000));
+    box.style.setProperty('--c',CATMAP[active.category].hex);
+    box.style.setProperty('--run',CATMAP[active.category].hex);
+    el('nowCat').textContent=active.category;
+    el('nowTime').textContent=Math.floor(s/3600)+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);
+    el('nowSince').textContent="since "+hhmm(active.start);
   }else{
-    nowEl.className=''; document.documentElement.style.removeProperty('--run');
-    catEl.textContent='Nothing running';
-    tEl.textContent='00:00:00'; sEl.textContent='Tap one to start';
+    box.style.removeProperty('--run');
+    el('nowCat').textContent = isToday ? 'Nothing running' : '';
+    el('nowTime').textContent = durLbl(logged);
+    el('nowSince').textContent = isToday ? 'logged today' : 'logged';
   }
 
-  /* --- buttons --- */
-  const cw=document.getElementById('cats');
-  if(cw.children.length===0){
-    CATS.forEach(c=>{
-      const b=document.createElement('button');
-      b.className='cat'; b.style.setProperty('--c',c.hex); b.dataset.cat=c.id;
-      b.innerHTML=`<span class="bar"></span>${c.id}<span class="sub">${c.desc}</span><span class="stop">Tap to stop</span>`;
-      b.onclick=()=>startCat(c.id);
-      cw.appendChild(b);
-    });
-  }
-  [...cw.children].forEach(b=>{
-    const on = !!active && active.category===b.dataset.cat;
-    b.className = 'cat' + (on ? ' on' : '');
-    b.setAttribute('aria-pressed', on);
+  /* --- note and stop --- */
+  const note=el('note');
+  el('ask').hidden=!!active; note.hidden=!active; el('stopBtn').hidden=!active;
+  if(active && document.activeElement!==note) note.value=active.note||"";
+  el('stopBtn').textContent = active && !isToday ? 'Stop '+active.category : 'Stop';
+
+  if(!el('cats').children.length) el('cats').innerHTML=catBtns();
+  [...el('cats').children].forEach(b=>{
+    const on=!!active && active.category===b.dataset.cat;
+    b.classList.toggle('on',on); b.setAttribute('aria-pressed',on);
   });
 
-  document.getElementById('stopBtn').disabled = !active;
-  const noteEl=document.getElementById('note');
-  noteEl.disabled = !active;
-  if(active && document.activeElement!==noteEl) noteEl.value = active.note||"";
-  if(!active) noteEl.value="";
-
   renderWater();
-  updateDatePicker();
-  const isToday = viewDate === dayKey(now);
-  const list = viewEntries().slice().sort((a,b)=>a.start-b.start);
-  const refocus = focusKey();
-  renderTimeline(list, now, isToday);
-  renderTotals(list, now, isToday);
-  renderList(list, now);
-  if(refocus){ const f=document.querySelector(refocus); if(f && f!==document.activeElement) f.focus({preventScroll:true}); }
+  renderTimeline(list,now,isToday);
+  renderTotals(t,logged,now,isToday);
+  renderList(list);
   markDirty();
 }
 
-/* The timeline, totals and list are rebuilt every second while a timer runs.
-   This finds the focused control again so keyboard users keep their place. */
-function focusKey(){
-  const a=document.activeElement; if(!a) return '';
-  if(a.matches('.gapfill')) return `.gapfill[data-gs="${a.dataset.gs}"]`;
-  if(a.matches('.tot')) return `.tot[data-cat="${a.dataset.cat}"]`;
-  if(a.matches('.del')) return `tr[data-id="${a.closest('tr').dataset.id}"] .del`;
-  if(a.matches('#comboClear,#filterClear')) return '#'+a.id;
-  return '';
+function renderDay(today){
+  const back=shiftDay(viewDate,-1), fwd=shiftDay(viewDate,1), isToday=viewDate===today;
+  el('sectDayLabel').textContent = isToday ? 'Today' : viewDate===shiftDay(today,-1) ? 'Yesterday' : dayName(viewDate,{weekday:'long'});
+  el('dateLbl').textContent = dayName(viewDate,isToday?{weekday:'long',day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'});
+  el('prevDay').textContent='‹ '+dayName(back,{weekday:'short'}); el('prevDay').setAttribute('aria-label','Go to '+dayName(back,{weekday:'long'}));
+  el('nextDay').hidden=viewDate>=today;
+  el('nextDay').textContent=(fwd===today?'Today':dayName(fwd,{weekday:'short'}))+' ›';
+  const dates=[...new Set(availableDates().concat(viewDate))].sort().reverse();
+  put(el('datePicker'),dates.map(d=>`<option value="${d}">${d===today?'Today':dayName(d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</option>`).join(''));
+  if(el('datePicker').value!==viewDate) el('datePicker').value=viewDate;
 }
-/* Gaps and total cards are divs: let Enter and Space press them. */
-document.addEventListener('keydown',e=>{
-  if((e.key==='Enter'||e.key===' ') && e.target.matches('.gapfill,.tot')){ e.preventDefault(); e.target.click(); }
-});
+function goDay(d){ viewDate=d; openId=null; render(); }
 
+/* ---------- the dial: midnight at the top, clockwise ---------- */
+const R=136;
+let gapList=[];                          // today's gaps, for the list below
+const polar=(m,r)=>{ const a=m/1440*2*Math.PI; return (160+r*Math.sin(a)).toFixed(2)+' '+(160-r*Math.cos(a)).toFixed(2); };
+const arc=(a,b)=>{                       // two halves, so a full day still draws
+  const c=(a+b)/2;
+  return `M${polar(a,R)}A${R} ${R} 0 0 1 ${polar(c,R)}A${R} ${R} 0 0 1 ${polar(b,R)}`;
+};
 function renderTimeline(list, now, isToday){
-  const tl=document.getElementById('tl'); tl.innerHTML='';
-  const midnight=new Date(viewDate+'T00:00:00');
-  const DAY=1440;
+  const midnight=new Date(viewDate+'T00:00:00'), DAY=1440;
   const segs=[...list];
-  if(isToday && active) segs.push({...active,end:now});
+  if(active && isToday) segs.push({...active,end:now});
   segs.sort((a,b)=>a.start-b.start);
+  /* on today nothing after "now" is a gap; it hasn't happened yet */
+  const horizon=isToday?Math.min(DAY,(now-midnight)/60000):viewDate>dayKey(now)?0:DAY;
 
-  /* v1.9 — the editable horizon. On today, nothing after "now" is a gap I can
-     fill; it simply hasn't happened. On a past day the whole 1440 is fair game. */
-  const horizon = isToday ? Math.min(DAY,(now-midnight)/60000) : DAY;
-
-  const mkGap=(a,b)=>{                       // a,b = minutes from midnight
-    const g=document.createElement('div');
-    g.style.width=((b-a)/DAY*100)+"%";
-    if(b<=horizon && b-a>=1){                // fillable: in the past, ≥1 min
-      g.className='gapfill';
-      g.dataset.gs=a; g.dataset.ge=b;
-      g.title=`Gap ${minLbl(a)}–${minLbl(b)}, ${durLbl(Math.round(b-a))}. Fill it`;
-      g.tabIndex=0; g.setAttribute('role','button'); g.setAttribute('aria-label',g.title);
-    }
-    tl.appendChild(g);
+  let gaps='', blocks='', cursor=0;
+  gapList=[];
+  const gap=(a,b)=>{
+    if(b-a<1) return;
+    gapList.push({a,b});
+    const label=`Gap ${minLbl(a)} to ${minLbl(b)}, ${durLbl(Math.round(b-a))}. Fill it`;
+    const mid=(a+b)/2, w=Math.max(b-a,36)/2;               // at least a fingertip wide
+    gaps+=`<g class="gapfill" data-k="g${Math.round(a)}" data-gs="${a}" data-ge="${b}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`+
+      `<path class="hatch" d="${arc(a,b)}"/><path class="hit" d="${arc(mid-w,mid+w)}"/></g>`;
   };
-
-  let cursor=0;
   segs.forEach(e=>{
-    const s=Math.max(0,(e.start-midnight)/60000);
-    const en=Math.min(DAY,(e.end-midnight)/60000);
+    const s=Math.max(0,(e.start-midnight)/60000), live=e.end===now;
+    let en=Math.min(DAY,(e.end-midnight)/60000);
+    if(live) en=Math.max(s,Math.floor(en));     // the dial moves by the minute, not the second
     if(en<=0||s>=DAY||en<=s) return;
-    if(s>cursor) mkGap(cursor,s);
-    const d=document.createElement('div'); d.className='seg';
-    d.style.width=((en-Math.max(s,cursor))/DAY*100)+"%";
-    d.style.background=CATMAP[e.category].hex;
-    d.title=`${e.category} ${hhmm(e.start)}–${hhmm(e.end)}`;
-    tl.appendChild(d);
+    if(s>cursor) gap(cursor,Math.min(s,horizon));
+    const from=Math.max(s,cursor), pad2=Math.min(1.6,(en-from)/4);      // hairline between blocks
+    if(en>from) blocks+=`<path class="seg" data-open="${live?'':e.id}" style="stroke:${CATMAP[e.category].hex}" d="${arc(from+pad2,en-pad2)}"><title>${e.category} ${hhmm(e.start)} to ${live?'now':hhmm(e.end)}</title></path>`;
     cursor=Math.max(cursor,en);
   });
-  if(cursor<DAY){
-    /* split the trailing stretch at the horizon so only the past half is
-       clickable and the future half stays inert */
-    if(cursor<horizon) mkGap(cursor,horizon);
-    if(horizon<DAY){
-      const g=document.createElement('div');
-      g.style.width=((DAY-Math.max(cursor,horizon))/DAY*100)+"%";
-      tl.appendChild(g);
-    }
-  }
+  /* the open stretch up to now moves each second; round it so the page doesn't */
+  if(cursor<horizon) gap(cursor,isToday?Math.max(cursor,Math.floor(horizon)):horizon);
+  const hand=isToday?`<circle class="hand" r="8" cx="${polar(Math.floor(horizon),R).split(' ')[0]}" cy="${polar(Math.floor(horizon),R).split(' ')[1]}"/>`:'';
+  const hours=[[0,160,49],[6,271,160],[12,160,271],[18,49,160]].map(([h,x,y])=>`<text x="${x}" y="${y}">${h}</text>`).join('');
+  put(el('tl'),`<svg viewBox="0 0 320 320" role="group" aria-label="The day as a 24 hour dial"><path class="track" d="${arc(0,DAY)}"/>${blocks}${gaps}${hand}${hours}</svg>`);
 }
 
-const minLbl = m => pad(Math.floor(m/60))+":"+pad(Math.round(m)%60);
+el('tl').onclick = e=>{
+  const g=e.target.closest('.gapfill');
+  if(g) return openGap(+g.dataset.gs,+g.dataset.ge);
+  const s=e.target.closest('.seg');
+  if(s && s.dataset.open){                 // tap a block to edit it
+    selected.clear(); openId=s.dataset.open; render();
+    const r=document.querySelector(`.ent[data-id="${openId}"]`);
+    if(r) r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  }
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ const s=document.querySelector('.sheet:not([hidden])'); if(s) closeSheet(s); }
+  if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.gapfill')){
+    e.preventDefault(); openGap(+e.target.dataset.gs,+e.target.dataset.ge);
+  }
+});
+
+/* ---------- sheets ---------- */
+let sheetFrom=null;
+function openSheet(id){
+  document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);
+  if(!sheetFrom) sheetFrom=document.activeElement;
+  el(id).hidden=false;
+  el(id).querySelector('.gpCard').focus({preventScroll:true});
+}
+function closeSheet(s){
+  s.hidden=true; if(s.id==='gapModal') gapCtx=null;
+  if(sheetFrom && sheetFrom.isConnected) sheetFrom.focus({preventScroll:true});
+  sheetFrom=null;
+}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{
+  if(e.target===s || e.target.closest('.close')) closeSheet(s);
+}));
 
 /* ============================================================
-   FILL A GAP  (v1.9)
-   Click a gap on the timeline → extend the block before it, extend the block
-   after it, or carve it into one or more categories.
-
-   Everything is held in minutes-from-midnight of the VIEWED day, converted to
-   Date only on commit. Keeping one unit throughout is what stops the
-   arithmetic drifting.
+   FILL A GAP, or add time by hand
+   One tap on an activity fills the whole gap. Splitting is one step further in.
+   Everything is minutes from midnight of the viewed day until it is saved.
    ============================================================ */
-let gapCtx = null;          // {gs, ge, prev, next}
+let gapCtx = null;          // {gs, ge, prev, next, toDate, hand}
 
-document.getElementById('tl').onclick = e=>{
-  const g = e.target.closest('.gapfill'); if(!g) return;
-  openGap(+g.dataset.gs, +g.dataset.ge);
-};
+function openGap(gs, ge, hand){
+  const mid=new Date(viewDate+'T00:00:00');
+  const toDate=m=>new Date(mid.getTime()+m*60000), mins=d=>(d-mid)/60000;
+  /* neighbours: what ends where the gap starts, and what starts where it ends.
+     The running timer counts: forgetting to start it is how gaps happen. */
+  const all=entries.filter(x=>dayKey(x.start)===viewDate);
+  const prev=!hand && all.find(x=>Math.abs(mins(x.end)-gs)<0.6);
+  const next=!hand && all.concat(active&&dayKey(active.start)===viewDate?[active]:[]).find(x=>Math.abs(mins(x.start)-ge)<0.6);
+  gapCtx={gs,ge,prev,next,toDate,hand};
 
-function openGap(gs, ge){
-  const mid = new Date(viewDate+'T00:00:00');
-  const toDate = m => new Date(mid.getTime()+Math.round(m)*60000);
-
-  /* neighbours: the entry ending exactly at gs, and the one starting at ge.
-     The running timer counts as a neighbour — forgetting to start it is one of
-     the main ways a gap appears in the first place. */
-  const all = entries.filter(x=>dayKey(x.start)===viewDate)
-    .concat(active && dayKey(active.start)===viewDate ? [active] : []);
-  const mins = d => (d-mid)/60000;
-  const prev = all.find(x=>Math.abs(mins(x.end||new Date())-gs)<0.6 && x!==active) ||
-               all.find(x=>Math.abs(mins(x.end||0)-gs)<0.6);
-  const next = all.find(x=>Math.abs(mins(x.start)-ge)<0.6);
-
-  gapCtx = {gs, ge, prev, next, toDate};
-
-  const m = document.getElementById('gapModal');
-  document.getElementById('gapRange').textContent =
-    `${minLbl(gs)} – ${minLbl(ge)}, ${durLbl(Math.round(ge-gs))}`;
-
-  const bPrev=document.getElementById('gapPrev'), bNext=document.getElementById('gapNext');
-  bPrev.hidden = !prev; bNext.hidden = !next;
-  if(prev) bPrev.textContent = `Extend ${prev.category} forward`;
-  if(next) bNext.textContent = `Extend ${next.category===undefined?'':next.category} back`
-                             + (next===active ? ' (running)' : '');
-
-  document.getElementById('gapOr').hidden = !prev && !next;
-  gapRows(true);
-  m.hidden = false;
+  el('gapHead').textContent=hand?'Add time':'What were you doing?';
+  el('gapRange').textContent=hand?(viewDate===dayKey(new Date())?'Today':dayName(viewDate,{weekday:'long',day:'numeric',month:'long'})):`${minLbl(gs)} to ${minLbl(ge)}, ${durLbl(Math.round(ge-gs))}`;
+  el('gapCats').innerHTML=catBtns();
+  el('gapPrev').hidden=!prev; el('gapNext').hidden=!next;
+  if(prev) el('gapPrev').textContent=`Still ${prev.category}, until ${minLbl(ge)}`;
+  if(next) el('gapNext').textContent=`Already ${next.category}, from ${minLbl(gs)}`;
+  el('gapParts').innerHTML='';
+  if(hand){ const to=Math.floor(ge); addRow(Math.max(0,to-60),to); } else { const m=Math.round((gs+ge)/2); addRow(gs,m); addRow(m,ge); }   // start halved
+  el('gapQuick').hidden=!!hand; el('gapSplitBox').hidden=!hand; el('gapAdd').hidden=!!hand;
+  openSheet('gapModal');
 }
+const closeGap=()=>closeSheet(el('gapModal'));
 
-function closeGap(){ document.getElementById('gapModal').hidden = true; gapCtx = null; }
-
-/* --- the rows editor. One row pre-filled with the whole gap is the simple
-       case; adding rows is the split case. Same code path for both. --- */
-function gapRows(reset){
-  const box = document.getElementById('gapParts');
-  if(reset){
-    box.innerHTML='';
-    addRow(gapCtx.gs, gapCtx.ge);
-  }
-}
-
-function addRow(from, to){
-  const box=document.getElementById('gapParts');
-  const r=document.createElement('div'); r.className='gpRow';
-  r.innerHTML =
-    `<select aria-label="Category">${CATS.map(c=>`<option>${c.id}</option>`).join('')}</select>`+
-    `<input class="t" aria-label="From" value="${minLbl(from)}">`+
-    `<span class="faint">–</span>`+
-    `<input class="t" aria-label="To" value="${minLbl(to)}">`+
-    `<button class="rm">Remove</button>`;
-  r.querySelector('.rm').onclick=()=>{
-    if(box.children.length>1) r.remove();
-  };
-  box.appendChild(r);
-}
-
-document.getElementById('gapAdd').onclick=()=>{
-  const box=document.getElementById('gapParts');
-  const lastEnd=parseHM(box.lastElementChild.querySelectorAll('input')[1].value);
-  const from = (lastEnd!=null && lastEnd<gapCtx.ge) ? lastEnd : gapCtx.gs;
-  addRow(from, gapCtx.ge);
-};
-
-const parseHM = v=>{
-  const m=String(v).trim().match(/^(\d{1,2}):(\d{2})$/); if(!m) return null;
-  const h=+m[1], mi=+m[2];
-  if(h>24||mi>59||(h===24&&mi>0)) return null;
-  return h*60+mi;
-};
-
-document.getElementById('gapCancel').onclick=closeGap;
-
-document.getElementById('gapPrev').onclick=()=>{
-  const {prev,ge,toDate}=gapCtx;
-  prev.end = toDate(ge);                    // stretch the earlier block forward
-  closeGap(); render(); toast(`${prev.category} extended to ${minLbl(ge)}`);
-};
-
-document.getElementById('gapNext').onclick=()=>{
-  const {next,gs,toDate}=gapCtx;
-  next.start = toDate(gs);                  // pull the later block back
-  closeGap(); render();
-  toast(`${next.category} now starts ${minLbl(gs)}`);
-};
-
-document.getElementById('gapOk').onclick=()=>{
+el('gapCats').onclick=e=>{
+  const b=e.target.closest('.cat'); if(!b) return;
   const {gs,ge,toDate}=gapCtx;
-  const rows=[...document.getElementById('gapParts').children];
-  const parts=[];
-
-  for(const r of rows){
-    const sel=r.querySelector('select'), ins=r.querySelectorAll('input');
-    const a=parseHM(ins[0].value), b=parseHM(ins[1].value);
-    if(a==null||b==null) return toast('Times must be HH:MM');
-    if(b<=a)             return toast(`${minLbl(a)}–${minLbl(b)}: end must be after start`);
-    if(a<gs-0.01||b>ge+0.01)
-      return toast(`Must stay inside ${minLbl(gs)}–${minLbl(ge)}`);
-    parts.push({cat:sel.value, a, b});
-  }
-
-  parts.sort((x,y)=>x.a-y.a);
-  for(let i=1;i<parts.length;i++)
-    if(parts[i].a < parts[i-1].b-0.01)
-      return toast(`Parts overlap at ${minLbl(parts[i].a)}`);
-
-  parts.forEach(p=>entries.push({
-    id:uuid(), category:p.cat, start:toDate(p.a), end:toDate(p.b), note:''
-  }));
-
-  const filled=parts.reduce((s,p)=>s+(p.b-p.a),0);
-  const left=Math.round(ge-gs-filled);
-  closeGap(); render();
-  toast(`Added ${parts.length} block${parts.length>1?'s':''}`+
-        (left>0?` · ${left}m still gap`:''));
+  entries.push({id:uuid(),category:b.dataset.cat,start:toDate(gs),end:toDate(ge),note:''});
+  closeGap(); render(); toast(`${b.dataset.cat} added, ${durLbl(Math.round(ge-gs))}`);
 };
+el('gapSplit').onclick=()=>{ el('gapQuick').hidden=true; el('gapSplitBox').hidden=false; };
+
+function addRow(from,to){
+  const r=document.createElement('div'); r.className='gpRow';
+  r.innerHTML=`<label>Activity<select>${CATS.map(c=>`<option>${c.id}</option>`).join('')}</select></label>`+
+    `<label>From<input type="time" value="${minLbl(from)}"></label><label>To<input type="time" value="${minLbl(to)}"></label>`+
+    `<button class="rm">Remove</button>`;
+  r.querySelector('.rm').onclick=()=>{ if(el('gapParts').children.length>1) r.remove(); };
+  el('gapParts').appendChild(r);
+}
+const parseHM = v=>{
+  const m=String(v).trim().match(/^(\d{1,2}):(\d{2})/); if(!m) return null;
+  return +m[1]>23||+m[2]>59 ? null : +m[1]*60+ +m[2];
+};
+el('gapAdd').onclick=()=>{                 // halve the last part to make room
+  const i=el('gapParts').lastElementChild.querySelectorAll('input'), a=parseHM(i[0].value), b=parseHM(i[1].value)||1440;
+  if(a==null||b-a<2) return toast('The last part is too short to divide');
+  const m=Math.round((a+b)/2); i[1].value=minLbl(m); addRow(m,b);
+};
+el('gapParts').addEventListener('change',e=>{   // parts stay joined: moving one end moves the next start
+  const r=e.target.closest('.gpRow'), i=r.querySelectorAll('input'), n=r.nextElementSibling, p=r.previousElementSibling;
+  if(e.target===i[1] && n) n.querySelector('input').value=i[1].value;
+  if(e.target===i[0] && p) p.querySelectorAll('input')[1].value=i[0].value;
+});
+
+el('gapPrev').onclick=()=>{ const {prev,ge,toDate}=gapCtx; prev.end=toDate(ge); closeGap(); render(); toast(`${prev.category} now ends ${minLbl(ge)}`); };
+el('gapNext').onclick=()=>{ const {next,gs,toDate}=gapCtx; next.start=toDate(gs); closeGap(); render(); toast(`${next.category} now starts ${minLbl(gs)}`); };
+
+el('gapOk').onclick=()=>{
+  const {gs,ge,toDate,hand}=gapCtx, parts=[];
+  for(const r of el('gapParts').children){
+    const i=r.querySelectorAll('input'); let a=parseHM(i[0].value), b=parseHM(i[1].value);
+    if(a==null||b==null) return toast('Fill in both times');
+    if(b===0) b=1440;                                      // midnight at the end of the day
+    if(Math.abs(a-gs)<=.5) a=gs;                            // keep the seconds at the edges,
+    if(Math.abs(b-ge)<=.5) b=ge;                            // so no sliver is left behind
+    if(b<=a) return toast('The end must be after the start');
+    if(a<gs||b>ge) return toast(hand?'That time has not happened yet':`Stay between ${minLbl(gs)} and ${minLbl(ge)}`);
+    parts.push({cat:r.querySelector('select').value,a,b});
+  }
+  parts.sort((x,y)=>x.a-y.a);
+  for(let i=1;i<parts.length;i++) if(parts[i].a<parts[i-1].b) return toast(`Two parts overlap at ${minLbl(parts[i].a)}`);
+  if(hand){
+    const s=toDate(parts[0].a), e=toDate(parts[0].b);
+    const hit=entries.concat(active?[{...active,end:new Date()}]:[]).find(x=>e-x.start>=6e4 && x.end-s>=6e4);
+    if(hit) return toast(`Overlaps ${hit.category}, ${hhmm(hit.start)} to ${hhmm(hit.end)}`);
+  }
+  const made=parts.map(p=>({id:uuid(),category:p.cat,start:toDate(p.a),end:toDate(p.b),note:''}));
+  entries.push(...made);
+  if(hand) openId=made[0].id;                               // open it, so a note can be added
+  const left=hand?0:Math.round(ge-gs-parts.reduce((s,p)=>s+p.b-p.a,0));
+  closeGap(); render();
+  toast(left>0?`Added. ${left}m is still a gap`:'Added');
+};
+function addManual(){
+  const now=new Date(), mid=new Date(viewDate+'T00:00:00');
+  openGap(0, viewDate===dayKey(now)?(now-mid)/60000:1440, true);
+}
 
 function computeTotals(list, now, isToday){
   const t=Object.fromEntries(CATS.map(c=>[c.id,0]));
@@ -892,194 +784,98 @@ function computeTotals(list, now, isToday){
   return t;
 }
 
-/* ---------- water (v1.7) ----------
-   Flat log of {ml,t}. Totals are derived per viewed day, so it follows the
-   date picker for free and needs no per-day bucket of its own. */
+/* ---------- water ---------- */
 const waterOfDay = () => water.filter(w=>dayKey(new Date(w.t))===viewDate).sort((a,b)=>a.t-b.t);
-
 function renderWater(){
-  const d  = waterOfDay();
-  const ml = d.reduce((a,w)=>a+w.ml,0);
-  document.getElementById('wTot').textContent = (ml/1000).toFixed(2)+' L';
-  /* The undo button names the amount it will remove, and only exists when
-     there is something to remove — so its presence is the affordance and no
-     tooltip is needed (there are no tooltips on a phone anyway). */
-  const u = document.getElementById('wUndo');
-  const last = d[d.length-1];
-  u.hidden = !last;
-  if(last) u.textContent = 'Undo '+(last.ml===1000?'1 L':last.ml+' ml');
+  const d=waterOfDay(), ml=d.reduce((a,w)=>a+w.ml,0), last=d[d.length-1], u=el('wUndo');
+  el('wTot').textContent=+(ml/1000).toFixed(2)+' L';
+  u.hidden=!last;                          // only there when there is something to undo
+  if(last) u.textContent='Undo '+(last.ml===1000?'1 L':last.ml+' ml');
 }
-
-document.getElementById('water').onclick = e=>{
-  const b = e.target.closest('button'); if(!b) return;
+el('water').onclick = e=>{
+  const b=e.target.closest('button'); if(!b) return;
   if(b.id==='wUndo'){
-    const d = waterOfDay(); if(!d.length) return;
-    const last = d[d.length-1];
-    water.splice(water.lastIndexOf(last),1);
-    render();                       // press again to keep walking back
-    return;
+    const d=waterOfDay(); if(!d.length) return;
+    water.splice(water.lastIndexOf(d[d.length-1]),1); render(); return;
   }
-  const ml = +b.dataset.ml;
-  /* logged against the viewed day at the current time-of-day, so adding to a
-     past day works without a second UI */
-  const now = new Date();
-  const t = viewDate===dayKey(now) ? now
-          : new Date(viewDate+'T'+pad(now.getHours())+':'+pad(now.getMinutes())+':00');
-  water.push({id:uuid(), ml, t:t.getTime()});
-  render();
+  /* counted on the day being viewed, at the current time of day */
+  const now=new Date();
+  const t=viewDate===dayKey(now)?now:new Date(viewDate+'T'+pad(now.getHours())+':'+pad(now.getMinutes())+':00');
+  water.push({id:uuid(), ml:+b.dataset.ml, t:t.getTime()}); render();
 };
 
-/* v1.4 — multi-select combined totals */
+/* ---------- time spent: tap to combine and filter ---------- */
 let selected = new Set();
-const fmtDur = m => Math.floor(m/60)+"h "+pad(m%60)+"m";
-const durLbl = m => m<60 ? m+"m" : fmtDur(m);
-
-function renderTotals(list, now, isToday){
-  const t=computeTotals(list,now,isToday);
-  const logged=Object.values(t).reduce((a,b)=>a+b,0);
-  // For past days: elapsed = full 1440 min. For today: elapsed = minutes so far.
-  const refDate = isToday ? now : new Date(viewDate+'T23:59:59');
-  const midnight = new Date(viewDate+'T00:00:00');
-  const elapsed=Math.round((refDate-midnight)/60000);
-  const gap=Math.max(0,elapsed-logged);                     // R6 — computed
-  const fmt=fmtDur;
-  const box=document.getElementById('totals'); box.innerHTML='';
-
-  const mk=(id,hex,mins)=>{
-    const d=document.createElement('div');
-    d.className='tot'+(selected.has(id)?' sel':'');
-    d.style.setProperty('--c',hex);
-    d.dataset.cat=id;
-    d.tabIndex=0; d.setAttribute('role','button'); d.setAttribute('aria-pressed',selected.has(id));
-    d.innerHTML=`<div class="k">${id}</div><div class="v mono">${fmt(mins)}</div>
-      <div class="p mono">${elapsed?Math.round(mins/elapsed*100):0}% of day</div>`;
-    d.onclick=()=>{
-      selected.has(id) ? selected.delete(id) : selected.add(id);
-      render();
-    };
-    box.appendChild(d);
-  };
-
-  CATS.forEach(c=>mk(c.id,c.hex,t[c.id]));
-  mk('Gap','var(--gap)',gap);
-
-  renderCombo({...t, Gap:gap}, elapsed);
+function renderTotals(t, logged, now, isToday){
+  const mid=new Date(viewDate+'T00:00:00');
+  const elapsed=isToday?Math.round((now-mid)/60000):1440;
+  const all={...t, Gap:Math.max(0,elapsed-logged)};
+  put(el('totals'),Object.keys(all).map(id=>
+    `<button class="tot${selected.has(id)?' sel':''}${all[id]?'':' zero'}" data-cat="${id}" data-k="t${id}" aria-pressed="${selected.has(id)}" style="--c:${id==='Gap'?'var(--gap)':CATMAP[id].hex}"><div class="k">${id==='Gap'?'Gaps':id}</div><div class="v">${durLbl(all[id])}</div></button>`).join(''));
+  el('combo').className=selected.size?'on':'';
+  const sum=[...selected].reduce((a,k)=>a+all[k],0);
+  el('comboVal').textContent=`${durLbl(sum)}${selected.size>1?' together':''}, ${elapsed?Math.round(sum/elapsed*100):0}% of the day`;
 }
+el('totals').onclick=e=>{
+  const b=e.target.closest('.tot'); if(!b) return;
+  const id=b.dataset.cat; selected.has(id)?selected.delete(id):selected.add(id); render();
+};
+el('comboClear').onclick=()=>{ selected.clear(); render(); };
 
-function renderCombo(all, elapsed){
-  const bar=document.getElementById('combo');
-  const inner=document.getElementById('comboInner');
-  if(selected.size===0){ bar.className=''; return; }
-
-  const picks=[...selected];
-  const sum=picks.reduce((a,k)=>a+(all[k]||0),0);
-  const hexOf=id => CATMAP[id] ? CATMAP[id].hex : 'var(--gap)';
-
-  inner.innerHTML=
-    `<div id="comboLabel">`+
-      picks.map(p=>`<span class="chip" style="--c:${hexOf(p)}">${p}</span>`).join('')+
-      (picks.length>1?`<span class="faint">combined</span>`:'')+
-    `</div>`+
-    `<div style="display:flex;align-items:baseline">`+
-      `<span id="comboVal" class="mono">${fmtDur(sum)}</span>`+
-      `<span id="comboPct" class="mono">${elapsed?Math.round(sum/elapsed*100):0}% of day</span>`+
-    `</div>`+
-    `<button id="comboClear">Clear selection</button>`;
-
-  bar.className='on';
-  document.getElementById('comboClear').onclick=e=>{
-    e.stopPropagation(); selected.clear(); render();
-  };
+/* ---------- entries: read first, tap to edit ---------- */
+function renderList(list){
+  const wrap=el('list'), f=document.activeElement;
+  if(wrap.contains(f) && f.matches('input,select')) return;     // never rebuild under someone typing
+  const mid=+new Date(viewDate+'T00:00:00');
+  const gapRows=selected.has('Gap')?gapList.map(g=>({gap:g,start:mid+g.a*6e4})):[];
+  const all=[...list].reverse(), rows=(selected.size?all.filter(e=>selected.has(e.category)):all).concat(gapRows).sort((a,b)=>b.start-a.start);
+  if(!rows.length){
+    put(wrap,`<div class="empty">${all.length?selected.has('Gap')&&selected.size===1?'No gaps. Every minute is accounted for.':'Nothing here yet.':'Finished blocks will show up here.'}</div>`); return;
+  }
+  put(wrap,rows.map(e=>{
+    if(e.gap) return `<div class="ent"><button class="eRow isGap" data-k="r${Math.round(e.gap.a)}" data-gs="${e.gap.a}" data-ge="${e.gap.b}"><span><b>Gap</b><small class="mono">${minLbl(e.gap.a)} to ${minLbl(e.gap.b)}</small></span>`+
+      `<span class="mono"><b>${durLbl(Math.round(e.gap.b-e.gap.a))}</b><small class="fill">Fill</small></span></button></div>`;
+    const open=e.id===openId;
+    return `<div class="ent" data-id="${e.id}" style="--c:${CATMAP[e.category].hex}">`+
+      `<button class="eRow" data-k="e${e.id}" aria-expanded="${open}"><span><b>${e.category}</b>${e.note&&!open?`<small>${escapeHtml(e.note)}</small>`:''}</span>`+
+      `<span class="mono"><b>${durLbl(durMin(e.start,e.end))}</b><small>${hhmm(e.start)} to ${hhmm(e.end)}</small></span></button>`+
+      (open?`<div class="edit"><label class="wide">Note<input data-f="note" value="${escapeAttr(e.note||'')}" placeholder="Add a note" enterkeyhint="done"></label>`+
+        `<label>From<input type="time" data-f="start" value="${hhmm(e.start)}"></label><label>To<input type="time" data-f="end" value="${hhmm(e.end)}"></label>`+
+        `<label class="wide">Activity<select data-f="category">${CATS.map(c=>`<option${c.id===e.category?' selected':''}>${c.id}</option>`).join('')}</select></label>`+
+        `<div class="eFoot"><button class="del">Delete</button><button class="done">Done</button></div></div>`:'')+`</div>`;
+  }).join(''));
 }
-
-function renderList(list, now){
-  const wrap=document.getElementById('list');
-
-  /* Guard: the 1s tick must not rebuild the table while a field is being
-     edited, or the keystrokes get wiped. Tick the live duration only. */
-  const ae=document.activeElement;
-  if(wrap.contains(ae) && (ae.tagName==='INPUT'||ae.tagName==='SELECT')){
-    const cell=wrap.querySelector('tr.live td:nth-child(3)');
-    if(cell && active) cell.textContent=durLbl(durMin(active.start,now));
+el('list').onclick=ev=>{
+  const g=ev.target.closest('.isGap'); if(g) return openGap(+g.dataset.gs,+g.dataset.ge);
+  const row=ev.target.closest('.ent'); if(!row) return;
+  const id=row.dataset.id, e=entries.find(x=>x.id===id); if(!e) return;
+  if(ev.target.closest('.eRow')) openId=openId===id?null:id;
+  else if(ev.target.closest('.done')) openId=null;
+  else if(ev.target.closest('.del')){
+    entries=entries.filter(x=>x!==e); openId=null; render();
+    toast(`${e.category} deleted`,()=>{ entries.push(e); render(); });
     return;
+  }else return;
+  render();
+};
+/* Saved when you leave a field. The redraw waits a moment so that the tap which
+   caused it (often "Done") still lands on the button it was aimed at. */
+el('list').addEventListener('focusout',ev=>{
+  const f=ev.target.dataset && ev.target.dataset.f; if(!f) return;
+  const e=entries.find(x=>x.id===ev.target.closest('.ent').dataset.id); if(!e) return;
+  if(f==='note') e.note=ev.target.value.trim();
+  else if(f==='category') e.category=ev.target.value;
+  else{
+    const m=parseHM(ev.target.value);
+    if(m!=null && ev.target.value!==hhmm(e[f])){
+      const d=new Date(e[f]); d.setHours(Math.floor(m/60),m%60,0,0);
+      const s=f==='start'?d:e.start, n=f==='end'?d:e.end;
+      if(n<=s){ ev.target.value=hhmm(e[f]); toast('The end must be after the start'); } else e[f]=d;
+    }
   }
-
-  /* v1.6 — selecting total cards filters this list to those categories.
-     Gap is a computed pseudo-category with no entries behind it, so it can
-     narrow the view to nothing; that case is handled explicitly below. */
-  const filtering = selected.size>0;
-  const showCat = c => !filtering || selected.has(c);
-
-  const all=[...list].reverse();
-  const rows = filtering ? all.filter(e=>showCat(e.category)) : all;
-  const showActive = active && showCat(active.category);
-
-  if(!all.length && !active){
-    wrap.innerHTML='<div class="empty">No entries yet. Tap a category to start.</div>'; return;
-  }
-  if(filtering && !rows.length && !showActive){
-    const only=[...selected].join(' + ');
-    wrap.innerHTML=`<div class="empty">No entries in <strong>${only}</strong>`+
-      (selected.has('Gap')?'. A gap is time with nothing logged, so it has no entries.':'.')+
-      `<br>Tap the selected totals again to see everything.</div>`;
-    return;
-  }
-
-  let h='';
-  if(filtering){
-    h+=`<div id="filterNote"><span>Showing <strong>${[...selected].filter(s=>s!=='Gap').join(' + ')||'—'}</strong> `+
-       `(${rows.length+(showActive?1:0)} of ${all.length+(active?1:0)} entries)</span>`+
-       `<button id="filterClear">Show all</button></div>`;
-  }
-  h+=`<table><thead><tr><th style="width:148px">Category</th><th style="width:160px">Start – End</th>
-    <th style="width:72px">Length</th><th>Note</th><th style="width:60px"></th></tr></thead><tbody>`;
-  if(showActive){
-    const c=CATMAP[active.category];
-    h+=`<tr class="live" style="--c:${c.hex}"><td class="cat-cell"><span class="pill">${active.category}</span></td>
-      <td class="mono">${hhmm(active.start)} – <span class="faint">now</span></td>
-      <td class="mono">${durLbl(durMin(active.start,now))}</td>
-      <td class="faint">${active.note?escapeHtml(active.note):''}</td><td></td></tr>`;
-  }
-  rows.forEach(e=>{
-    const c=CATMAP[e.category];
-    h+=`<tr data-id="${e.id}" style="--c:${c.hex}">
-      <td class="cat-cell"><select data-f="category" aria-label="Category">${CATS.map(x=>
-        `<option${x.id===e.category?' selected':''}>${x.id}</option>`).join('')}</select></td>
-      <td class="mono"><input class="t" data-f="start" aria-label="Start" value="${hhmm(e.start)}">
-        <span class="faint">–</span> <input class="t" data-f="end" aria-label="End" value="${hhmm(e.end)}"></td>
-      <td class="mono">${durLbl(durMin(e.start,e.end))}</td>
-      <td><input data-f="note" value="${escapeAttr(e.note||'')}" aria-label="Note" placeholder="Add a note"></td>
-      <td><button class="del" aria-label="Delete ${e.category} ${hhmm(e.start)}">Delete</button></td></tr>`;
-  });
-  wrap.innerHTML=h+'</tbody></table>';
-
-  const fc=document.getElementById('filterClear');
-  if(fc) fc.onclick=()=>{ selected.clear(); render(); };
-
-  /* R8 — edit ; R9 — delete */
-  wrap.querySelectorAll('tr[data-id]').forEach(tr=>{
-    const e=entries.find(x=>x.id===tr.dataset.id); if(!e) return;
-    tr.querySelectorAll('[data-f]').forEach(inp=>{
-      inp.onchange=()=>{
-        const f=inp.dataset.f;
-        if(f==='category') e.category=inp.value;
-        else if(f==='note') e.note=inp.value;
-        else{
-          const m=inp.value.match(/^(\d{1,2}):(\d{2})$/);
-          if(m){ const d=new Date(e[f]); d.setHours(+m[1],+m[2],0,0); e[f]=d; }
-        }
-        if(e.end<e.start) e.end=new Date(e.start);
-        render();
-      };
-    });
-    tr.querySelector('.del').onclick=()=>{
-      entries=entries.filter(x=>x.id!==e.id); render();
-    };
-  });
-}
-
-const escapeHtml = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const escapeAttr = escapeHtml;
+  saveState(); setTimeout(render,200);
+});
+el('list').addEventListener('keydown',ev=>{ if(ev.key==='Enter' && ev.target.matches('input')){ ev.target.blur(); openId=null; } });
 
 /* ============================================================
    EXPORT  (spec §2 — idempotent, UUID-keyed)
@@ -1158,10 +954,12 @@ function exportJSON(){
   toast(`Exported ${list.length} entries`);
 }
 
-function toast(msg){
-  const t=document.getElementById('toast');
-  t.textContent=msg; t.className='show';
-  setTimeout(()=>t.className='',3200);
+let toastT=null;
+function toast(msg, undo){
+  const t=el('toast'); t.textContent=msg;
+  if(undo){ const b=document.createElement('button'); b.textContent='Undo'; b.onclick=()=>{ t.className=''; undo(); }; t.appendChild(b); }
+  t.className='show'; clearTimeout(toastT);
+  toastT=setTimeout(()=>t.className='',undo?6000:3200);
 }
 
 /* ============================================================
@@ -1185,9 +983,7 @@ function importJSON(file){
     const today=dayKey(new Date());
     if(p.date && p.date!==today){
       const go=confirm(
-        `This file is from ${p.date}, not today (${today}).\n\n`+
-        `Import anyway? Entries keep their original dates, so they will not `+
-        `appear in today's view or totals.`);
+        `This file is from ${p.date}. Its entries keep their own dates.\n\nImport it?`);
       if(!go) return;
     }
 
@@ -1242,31 +1038,11 @@ function importJSON(file){
 }
 
 /* ============================================================
-   MANUAL ENTRY
-   ============================================================ */
-function addManual(){
-  const cat=prompt("Category?\n"+CATS.map((c,i)=>`${i+1}. ${c.id}`).join("\n"));
-  if(!cat) return;
-  const idx=parseInt(cat,10);
-  const chosen = (idx>=1&&idx<=CATS.length) ? CATS[idx-1].id
-                : CATS.find(c=>c.id.toLowerCase()===cat.trim().toLowerCase())?.id;
-  if(!chosen){ toast('Unknown category'); return; }
-  const st=prompt("Start time? (HH:MM)"); if(!st) return;
-  const en=prompt("End time? (HH:MM)");   if(!en) return;
-  const ms=st.match(/^(\d{1,2}):(\d{2})$/), me=en.match(/^(\d{1,2}):(\d{2})$/);
-  if(!ms||!me){ toast('Time must be HH:MM'); return; }
-  const s=new Date(); s.setHours(+ms[1],+ms[2],0,0);
-  const e=new Date(); e.setHours(+me[1],+me[2],0,0);
-  if(e<s){ toast('End is before start'); return; }
-  entries.push({id:uuid(),category:chosen,start:s,end:e,note:prompt("Note? (optional)")||""});
-  render();
-}
-
-/* ============================================================
    WIRING
    ============================================================ */
 /* ---- changelog modal ---- */
 const CHANGELOG=[
+  {v:"3.0",date:"2026-12-23",label:"Your day as a dial",items:["The day is a 24 hour dial around the timer. Tap a striped gap to fill it, or a block to edit it","One tap on an activity fills a whole gap","Entries are a plain list; tap one to edit, and deleting can be undone","Time pickers instead of typing, and arrows to move between days","Everything you rarely need is under More"]},
   {v:"2.1",date:"2026-12-23",label:"Paste the token, done",items:["Sync settings only asks for the GitHub token; the repo is found automatically"]},
   {v:"2.0",date:"2026-12-23",label:"Use it from any device",items:["Syncs with a private GitHub repo: entries, water and the running timer","Newest change to an entry wins; deleted entries stay deleted","Refuses to sync to a public repo","Import now restores water too"]},
   {v:"1.9",date:"2026-11-26",label:"Click a gap to fill it",items:["Gaps on the timeline are clickable","Extend the block before it forward, or the block after it back (the running timer counts as a neighbour)","Or carve the gap into one or more categories with their own times","Validates: HH:MM, end after start, inside the gap, no overlaps between parts","On today, nothing after now is clickable — the future is not a gap","Leftover time stays a gap and the toast says how much"]},
@@ -1280,31 +1056,16 @@ const CHANGELOG=[
   {v:"1.1",date:"2026-08",label:"Export schema + import idempotency",items:["Schema 1.1: running timer travels with export file","Import merges by UUID — no duplicates","Local state always wins over imported file","Fix: 1s tick no longer wipes a focused input"]},
   {v:"1.0",date:"2026-08",label:"Initial build",items:["6 categories, live timer, timeline, totals","Entries table with inline edit/delete","Manual entry, JSON export, beforeunload warning"]}
 ];
-(function(){
-  const badge=document.getElementById('verBadge');
-  let modal=null;
-  badge.onclick=()=>{
-    if(modal){ modal.remove(); modal=null; return; }
-    modal=document.createElement('div');
-    modal.className='gpCard clCard';
-    modal.innerHTML='<div class="gpHead">What changed</div>'+
-      CHANGELOG.map(c=>`<div class="clItem">
-        <strong>v${c.v} ${c.label}</strong><div>${c.date}</div>
-        <ul>${c.items.map(i=>`<li>${i}</li>`).join('')}</ul>
-      </div>`).join('')+
-      '<div class="clFoot"><button class="act" id="clClose">Close</button></div>';
-    document.body.appendChild(modal);
-    document.getElementById('clClose').onclick=()=>{ modal.remove(); modal=null; };
-  };
-})();
-
-document.getElementById('datePicker').onchange=e=>{
-  viewDate=e.target.value;
-  document.getElementById('sectDayLabel').textContent =
-    viewDate===dayKey(new Date()) ? 'Today' :
-      new Date(viewDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'});
-  render();
+el('verBadge').onclick=()=>{
+  el('news').innerHTML=CHANGELOG.map(c=>`<div class="clItem"><strong>${c.label}</strong> <span class="dim">${c.v}</span><ul>${c.items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('');
+  openSheet('newsModal');
 };
+el('moreBtn').onclick=()=>openSheet('moreModal');
+el('dirty').onclick=()=>{ if(sy.repo&&sy.tok) doSync(true); else el('syCfg').click(); };
+el('prevDay').onclick=()=>goDay(shiftDay(viewDate,-1));
+el('nextDay').onclick=()=>goDay(shiftDay(viewDate,1));
+el('datePicker').onchange=e=>goDay(e.target.value);
+el('cats').onclick=e=>{ const b=e.target.closest('.cat'); if(b){ if(viewDate!==dayKey(new Date())) viewDate=dayKey(new Date()); startCat(b.dataset.cat); } };
 document.getElementById('stopBtn').onclick=()=>{ closeActive(); render(); };
 document.getElementById('expBtn').onclick=exportJSON;
 
@@ -1314,57 +1075,29 @@ document.getElementById('expBtn').onclick=exportJSON;
    without a way out the only options were "keep forever" or
    "open devtools", neither of which is a real option.
    ============================================================ */
-document.getElementById('clrBtn').onclick=()=>{
-  const dates=availableDates().filter(d=>entries.some(e=>dayKey(e.start)===d));
-  if(!entries.length && !active){ toast('Nothing to clear'); return; }
-
-  const olderThan = d => entries.filter(e=>dayKey(e.start)<d).length;
-  const today=dayKey(new Date());
-  const oldCount=olderThan(today);
-  const viewCount=entries.filter(e=>dayKey(e.start)===viewDate).length;
-
-  const choice=prompt(
-    (sy.repo&&sy.tok ? `Clears this device only. GitHub keeps its copy; use Delete on an entry to remove it everywhere.\n\n` : '')+
-    `Clear what?\n\n`+
-    `  1. Entries older than today        (${oldCount} entr${oldCount===1?'y':'ies'})\n`+
-    `  2. The day being viewed — ${viewDate}   (${viewCount} entr${viewCount===1?'y':'ies'})\n`+
-    `  3. EVERYTHING                       (${entries.length} + ${active?'1 running':'0 running'})\n\n`+
-    `Type 1, 2 or 3. Cancel to abort.`);
-  if(!choice) return;
-
-  if(sy.repo && sy.tok && dirtyDays.size){ toast('Sync first — some changes are not on GitHub yet'); return; }
-  let removed=0, label='';
-  if(choice.trim()==='1'){
-    if(!oldCount){ toast('Nothing older than today'); return; }
-    if(!confirm(`Delete ${oldCount} entr${oldCount===1?'y':'ies'} from before ${today}?\n\nExport first if you haven't — this cannot be undone.`)) return;
-    const before=entries.length;
-    entries=entries.filter(e=>dayKey(e.start)>=today);
-    removed=before-entries.length; label='older than today';
-  }
-  else if(choice.trim()==='2'){
-    if(!viewCount){ toast('That day has no entries'); return; }
-    if(!confirm(`Delete all ${viewCount} entr${viewCount===1?'y':'ies'} on ${viewDate}?\n\nThis cannot be undone.`)) return;
-    const before=entries.length;
-    entries=entries.filter(e=>dayKey(e.start)!==viewDate);
-    removed=before-entries.length; label=viewDate;
-  }
-  else if(choice.trim()==='3'){
-    if(!confirm(`Delete ALL ${entries.length} entries${active?' and stop the running timer':''}?\n\nExport first if you haven't — this cannot be undone.`)) return;
-    if(!confirm(`Really? Everything goes.`)) return;
-    removed=entries.length+(active?1:0)+water.length;
-    entries=[]; active=null; water=[]; label='everything';
-  }
-  else { toast('Type 1, 2 or 3'); return; }
-
-  /* if the viewed date no longer exists, fall back to today */
-  if(!entries.some(e=>dayKey(e.start)===viewDate)) viewDate=dayKey(new Date());
-  forgetOnly = true;                   // GitHub copy is kept; use × to delete for good
-  selected.clear();
-  render();
-  toast(`Cleared ${removed} — ${label}`);
+el('clrBtn').onclick=()=>{
+  const today=dayKey(new Date()), n=f=>entries.filter(f).length;
+  const c=[n(e=>dayKey(e.start)<today), n(e=>dayKey(e.start)===viewDate), entries.length+(active?1:0)];
+  el('clrNote').textContent = sy.repo&&sy.tok
+    ? 'This only empties this device. Your log stays safe on GitHub and on your other devices. To remove one entry everywhere, open it and tap Delete.'
+    : 'Sync is off, so this cannot be undone. Export a file first if you want to keep a copy.';
+  el('clrDay').textContent='Only '+(viewDate===today?'today':dayName(viewDate,{weekday:'long',day:'numeric',month:'long'}));
+  document.querySelectorAll('[data-clr]').forEach((b,i)=>{ b.disabled=!c[i] && !(i===2 && water.length); b.lastElementChild.textContent=plural(c[i],'entry').replace(/entry$/,c[i]===1?'entry':'entries'); });
+  openSheet('clearModal');
 };
-document.getElementById('addBtn').onclick=addManual;
-document.getElementById('impBtn').onclick=()=>document.getElementById('fileIn').click();
+el('clearModal').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-clr]'); if(!b) return;
+  if(sy.repo && sy.tok && dirtyDays.size){ toast('Some changes are not on GitHub yet. Sync first'); return; }
+  if(!confirm('Clear from this device?')) return;
+  const today=dayKey(new Date()), k=b.dataset.clr;
+  if(k==='1') entries=entries.filter(e=>dayKey(e.start)>=today);
+  if(k==='2') entries=entries.filter(e=>dayKey(e.start)!==viewDate);
+  if(k==='3'){ entries=[]; active=null; water=[]; }
+  forgetOnly=true; openId=null; selected.clear();      // GitHub keeps its copy
+  closeSheet(el('clearModal')); render(); toast('Cleared from this device');
+});
+el('addBtn').onclick=addManual;
+el('impBtn').onclick=()=>document.getElementById('fileIn').click();
 document.getElementById('fileIn').onchange=e=>{
   const f=e.target.files[0];
   if(f) importJSON(f);
@@ -1381,15 +1114,14 @@ window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.ret
    Each entry: the most recent change wins. Deletions are kept as tombstones so
    a deleted block cannot come back from the other device.
    ============================================================ */
-let syBusy=false, syAgain=false, syTimer=null, syChecked='';
+let syErr='', syBusy=false, syAgain=false, syTimer=null, syChecked='';
 
 const $=id=>document.getElementById(id);
 function syFlag(cls,msg){
   const b=$('syncBtn'); b.className='act'+(cls?' '+cls:'');
   if(msg) toast(msg);
 }
-$('syCfg').onclick=()=>{ $('syTok').value=sy.tok||''; $('syncModal').hidden=false; };
-$('syCancel').onclick=()=>{ $('syncModal').hidden=true; };
+$('syCfg').onclick=()=>{ $('syTok').value=sy.tok||''; openSheet('syncModal'); $('syForget').hidden=!sy.tok; $('syTok').focus(); };
 /* v2.1 — the token is all that's needed: it says whose it is, and the data
    repo is always called time-logger-data. */
 const DATA_REPO='time-logger-data';
@@ -1416,14 +1148,14 @@ async function connect(){
       stampChanges(); persist();
     }
     sy.repo=repo; sy.tok=tok; saveSy();
-    $('syncModal').hidden=true; render(); doSync(true);
+    syErr=''; closeSheet($('syncModal')); render(); doSync(true);
   }catch(e){
     toast(e instanceof TypeError ? 'No connection to GitHub. Try again' : e.message);
   }finally{ b.disabled=false; b.textContent='Connect'; }
 }
 $('sySave').onclick=connect;
 $('syTok').addEventListener('paste',()=>setTimeout(connect,0));   // after the value lands
-$('syForget').onclick=()=>{ sy.tok=''; saveSy(); $('syTok').value=''; render(); toast('Token removed from this device'); };
+$('syForget').onclick=()=>{ syErr=''; closeSheet($('syncModal')); sy.tok=''; saveSy(); $('syTok').value=''; render(); toast('Token removed from this device'); };
 $('syncBtn').onclick=()=>doSync(true);
 
 async function gh(method, path, body){
@@ -1546,11 +1278,12 @@ async function doSync(loud){
       try{ await writeFile('state.json',{active:a},st?st.sha:undefined); break; }
       catch(e){ if((e.status!==409&&e.status!==422)||i>2) throw e; }
     }
-    syLast=new Date(); stampChanges(); persist(); saveSy(); render();
+    syErr=''; syLast=new Date(); stampChanges(); persist(); saveSy(); render();
     syFlag('ok', loud?'Synced':'');
   }catch(err){
+    syErr = err instanceof TypeError ? 'no connection, will retry' : err.message;
     stampChanges(); persist(); saveSy(); render();
-    syFlag('err', loud||err.status===401 ? 'Sync failed: '+err.message : '');
+    syFlag('err', loud||err.status===401 ? 'Not synced: '+syErr : '');
   }finally{
     syBusy=false;
     if(syAgain){ syAgain=false; queueSync(); }
