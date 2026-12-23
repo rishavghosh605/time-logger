@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Logger v2.0</title>
+<meta name="theme-color" content="#e3eaed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16212a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Time Logger">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  /* Colours. Every text colour is AA (4.5:1) on every surface it sits on. */
+  :root{
+    color-scheme:light dark;
+    --bg:#e3eaed; --surface:#f5f8f9; --sunk:#e8eef0; --edge:#c6d2d7; --field:#7d909a;
+    --txt:#1a2932; --dim:#435660; --on:#ffffff;
+    --study:#2b5f9e; --sadhana:#6c4c9c; --movement:#256849; --domestic:#835410; --sleep:#4a586e;
+    --water:#17637c; --gap:#51636d; --danger:#9c332c;
+    --hatch:#b4c2c8; --future:#edf2f3;
+    --glass:rgba(250,252,253,.66); --glass-solid:#f3f7f8; --sheet:rgba(247,250,251,.92);
+    --shine:rgba(255,255,255,.9); --scrim:rgba(35,52,62,.38); --glow:.34;
+    --shadow:0 18px 44px -20px rgba(30,55,70,.4);
+    --round:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#16212a; --surface:#1f2c36; --sunk:#293842; --edge:#364753; --field:#6f8592;
+      --txt:#e5edf0; --dim:#a9b9c2; --on:#14202a;
+      --study:#8fb9e9; --sadhana:#c4abea; --movement:#86cba8; --domestic:#e2b87c; --sleep:#a3b0c5;
+      --water:#84c5da; --gap:#93a4ae; --danger:#f0a49b;
+      --hatch:#4a5e6b; --future:#1b2731;
+      --glass:rgba(35,49,60,.66); --glass-solid:#23313c; --sheet:rgba(32,45,55,.93);
+      --shine:rgba(255,255,255,.14); --scrim:rgba(6,12,17,.6); --glow:.32;
+      --shadow:0 18px 44px -18px rgba(0,0,0,.6);
+    }
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  html{background:var(--bg);-webkit-text-size-adjust:100%}
+  body{color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    max-width:720px;margin:0 auto;-webkit-font-smoothing:antialiased;
+    padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  /* the light behind the glass: takes the colour of whatever is running */
+  body::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+    background:var(--run,var(--gap));opacity:var(--glow);transition:background-color .9s ease;
+    -webkit-mask:radial-gradient(ellipse 460px 300px at var(--gx,78%) 90px,#000,transparent);
+    mask:radial-gradient(ellipse 460px 300px at var(--gx,78%) 90px,#000,transparent)}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  :focus-visible{outline:2px solid var(--txt);outline-offset:2px}
+  .muted,.faint{color:var(--dim)}
+  .mono{font-variant-numeric:tabular-nums}
+  h1,h2{font-family:var(--round);font-weight:600}
+
+  /* ---------- header ---------- */
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+  h1{font-size:16px;white-space:nowrap}
+  #verBadge{background:none;border:0;color:var(--txt);font-size:14px;font-family:inherit;
+    min-width:44px;min-height:44px;border-radius:10px}
+  #dateLbl{white-space:nowrap;font-size:14px;color:var(--txt);text-align:right}
+
+  /* ---------- glass: only the running timer and the sheets ---------- */
+  #now,.gpCard{background:var(--glass-solid);border:1px solid var(--edge);border-radius:24px;
+    box-shadow:inset 0 1px 0 var(--shine),var(--shadow)}
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    #now{background:var(--glass);border-color:var(--shine);
+      -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+    .gpCard{background:var(--sheet);border-color:var(--shine);
+      -webkit-backdrop-filter:blur(28px) saturate(1.4);backdrop-filter:blur(28px) saturate(1.4)}
+  }
+  @media (prefers-reduced-transparency:reduce){
+    #now,.gpCard{background:var(--glass-solid);border-color:var(--edge);
+      -webkit-backdrop-filter:none;backdrop-filter:none}
+    body::before{display:none}
+  }
+
+  /* ---------- now ---------- */
+  #now{padding:16px;margin:4px 0 12px;display:grid;grid-template-columns:1fr auto;
+    align-items:baseline;column-gap:12px}
+  #nowCat{font:600 20px/1.3 var(--round);color:var(--dim)}
+  #now.live #nowCat{color:var(--c)}
+  #nowSince{font-size:15px;color:var(--dim)}
+  #nowTime{grid-column:1/-1;font:400 clamp(56px,18vw,72px)/1.1 var(--round);
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:2px 0 12px;color:var(--dim)}
+  #now.live #nowTime{color:var(--txt)}
+  #now .row{grid-column:1/-1;display:flex;gap:8px}
+  #note{flex:1;min-width:0;height:48px;padding:0 14px;border-radius:14px;
+    background:var(--surface);border:1px solid var(--field)}
+  #note::placeholder,.syIn::placeholder,td input::placeholder{color:var(--dim);opacity:1}
+  #note:disabled{border-color:var(--edge);background:transparent;opacity:1}
+
+  /* ---------- buttons ---------- */
+  .act{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--edge);
+    background:var(--surface);font-size:15px;font-weight:500;white-space:nowrap}
+  .act:disabled{color:var(--dim);background:transparent;cursor:default}
+  .act.primary,#stopBtn:not(:disabled){background:var(--txt);border-color:var(--txt);color:var(--bg);font-weight:600}
+  #stopBtn{height:48px;padding:0 22px}
+
+  #cats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+  .cat{grid-column:span 2;min-height:60px;padding:8px 12px;border-radius:16px;text-align:left;
+    background:var(--surface);border:1px solid var(--edge);
+    font:600 16px/1.25 var(--round);display:flex;flex-wrap:wrap;align-items:center;
+    align-content:center;column-gap:8px;transition:background-color .2s,transform .12s}
+  .cat:nth-child(-n+2){grid-column:span 3}
+  .cat .bar{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+  .cat .sub,.cat .stop{font:400 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .cat .sub{display:none;color:var(--dim)}
+  .cat .stop{display:none}
+  .cat.on{background:var(--c);border-color:var(--c);color:var(--on)}
+  .cat.on .bar{display:none}
+  .cat.on .stop{display:block;flex-basis:100%}
+  .cat:active{transform:scale(.98)}
+  @media (max-width:599px){
+    #cats{display:flex;flex-wrap:wrap}
+    .cat{flex:0 1 calc(50% - 4px);min-width:0;flex-wrap:nowrap}
+    .cat.on{flex-wrap:wrap}
+    .cat:nth-child(n+3){flex-shrink:0;flex-basis:calc((100% - 16px)*.36);padding:8px 9px;font-size:15px;column-gap:6px}
+    .cat:nth-child(5){flex-basis:calc((100% - 16px)*.28)}
+    .cat:nth-child(n+3) .bar{width:8px;height:8px}
+  }
+
+  /* ---------- water ---------- */
+  #water{display:grid;grid-template-columns:repeat(4,1fr);gap:0 8px;align-items:center}
+  .wHead{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:44px}
+  .wl{font:600 16px var(--round)}
+  #wTot{color:var(--water);font-weight:600}
+  #water [data-ml]{min-height:44px;border-radius:14px;border:1px solid var(--edge);
+    background:var(--surface);font-size:15px;font-weight:500;white-space:nowrap}
+  #water [data-ml]:active{background:var(--water);border-color:var(--water);color:var(--on)}
+  #wUndo{margin-left:auto;margin-right:-10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;
+    background:none;color:var(--dim);font-size:15px;text-decoration:underline;
+    text-decoration-color:var(--field);text-underline-offset:3px}
+
+  /* ---------- day: timeline and totals ---------- */
+  .sect{margin-top:28px}
+  .sHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  h2{font-size:18px}
+  .hint{font-size:14px;color:var(--dim)}
+  #datePicker{min-height:44px;max-width:100%;padding:0 10px;border-radius:14px;
+    border:1px solid var(--edge);background:var(--surface);cursor:pointer}
+  #tl{height:48px;display:flex;overflow:hidden;border-radius:12px;background:var(--future);
+    border:1px solid var(--edge)}
+  #tl div{height:100%;flex:none}
+  #tl .seg{box-shadow:inset -1px 0 0 var(--bg)}
+  .gapfill{cursor:pointer;background:repeating-linear-gradient(135deg,
+    var(--hatch) 0 2px,var(--surface) 2px 7px)}
+  .gapfill:focus-visible{outline-offset:-3px}
+  #tlAxis{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin:4px 0 2px}
+
+  #totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tot{background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:10px 12px;
+    cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .tot .k{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:6px}
+  .tot .k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+  .tot[data-cat=Gap] .k::before{border:1px solid var(--c);
+    background:repeating-linear-gradient(135deg,var(--c) 0 1px,transparent 1px 3px)}
+  .tot .v{font:600 18px/1.4 var(--round);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tot .p{font-size:13px;color:var(--dim)}
+  .tot.sel{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+  .tot.sel .k{color:var(--c);font-weight:600}
+
+  #combo{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;
+    transition:grid-template-rows .25s ease,opacity .2s,visibility .25s}
+  #combo.on{grid-template-rows:1fr;visibility:visible;opacity:1}
+  #comboInner{overflow:hidden;min-height:0;display:flex;align-items:center;flex-wrap:wrap;gap:0 14px}
+  #comboLabel{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:15px;padding:8px 0}
+  .chip{color:var(--c);font-weight:600}
+  #comboVal{font:600 20px var(--round);font-variant-numeric:tabular-nums}
+  #comboPct{font-size:14px;color:var(--dim);margin-left:8px}
+  #comboClear,#filterClear,.del,.rm{background:none;border:0;border-radius:10px;min-height:44px;
+    padding:0 10px;color:var(--dim);font-size:15px;text-decoration:underline;
+    text-decoration-color:var(--field);text-underline-offset:3px}
+  #comboClear{margin-left:auto;padding-right:2px}
+
+  /* ---------- entries ---------- */
+  #filterNote{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-size:15px;color:var(--dim)}
+  #filterNote strong{color:var(--txt)}
+  #filterClear{margin-right:-10px;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{text-align:left;font-size:14px;font-weight:500;color:var(--dim);padding:0 8px 8px 0}
+  td{padding:6px 8px 6px 0;border-top:1px solid var(--edge);vertical-align:middle;white-space:nowrap}
+  tr.live td{height:57px}
+  td:last-child,th:last-child{padding-right:0;text-align:right}
+  td.cat-cell::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;
+    background:var(--c);margin-right:8px;vertical-align:middle}
+  td .pill{font-weight:600;color:var(--c)}
+  td input,td select{height:44px;border:1px solid transparent;border-radius:10px;
+    background:var(--surface);font-size:16px}
+  td select{padding:0 4px;width:118px}
+  td input{padding:0 10px;width:100%}
+  td input[data-f=note]{text-overflow:ellipsis}
+  td input.t{width:62px;padding:0 4px;text-align:center;font-variant-numeric:tabular-nums}
+  .del{margin-right:-10px}
+  .empty{color:var(--dim);padding:20px 0;border-top:1px solid var(--edge)}
+
+  @media (max-width:599px){
+    thead{display:none}
+    table,tbody{display:block}
+    tr{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px;
+      padding:12px 0;border-top:1px solid var(--edge)}
+    td,tr.live td{padding:0;border:0;height:auto}
+    td:nth-child(3){text-align:right}
+    td:nth-child(4){grid-column:1/3}
+    tr.live td:nth-child(4){grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
+    tr.live td:last-child{display:none}
+    td select{width:108px}
+    td input.t{width:58px;padding:0}
+  }
+
+  /* ---------- footer: rare actions ---------- */
+  footer{margin-top:32px;padding-top:12px;border-top:1px solid var(--edge);display:flex;
+    flex-wrap:wrap;justify-content:space-between;gap:4px 24px}
+  .fRow{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;margin:0 -10px}
+  #dirty{font-size:15px;color:var(--dim);padding:0 10px}
+  #dirty.on{color:var(--domestic)}
+  footer .act{border-color:transparent;background:none;padding:0 10px;color:var(--dim)}
+  #syncBtn{color:var(--txt)}
+  #syncBtn.busy{opacity:.6;pointer-events:none}
+  #syncBtn.ok{color:var(--movement)}
+  #syncBtn.err{color:var(--danger)}
+
+  @media (max-width:599px){
+    #dirty{flex-basis:100%}
+    .fRow:last-child{gap:0}
+    .fRow:last-child .act{font-size:14px;padding:0 8px 0 10px}
+  }
+
+  /* ---------- sheets ---------- */
+  #syncModal,#gapModal{position:fixed;inset:0;z-index:999;display:flex;background:var(--scrim);
+    overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+  .gpCard{width:100%;max-width:440px;margin:auto;padding:20px}
+  .gpHead{font:600 20px/1.3 var(--round);display:flex;flex-wrap:wrap;justify-content:space-between;
+    align-items:baseline;gap:2px 12px;margin-bottom:14px}
+  #gapRange{font:400 15px system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}
+  .gpCard>.act{width:100%;margin-bottom:8px;text-align:left}
+  .gpOr{font-size:15px;color:var(--dim);margin:10px 0 8px}
+  .gpRow{display:grid;grid-template-columns:minmax(0,1fr) 68px auto 68px;align-items:center;
+    gap:6px 8px;margin-bottom:8px}
+  .gpRow select,.gpRow input,.syIn{height:48px;width:100%;border-radius:12px;border:1px solid var(--field);
+    background:var(--surface);padding:0 10px;font-size:16px}
+  .gpRow input{padding:0 4px;text-align:center;font-variant-numeric:tabular-nums}
+  .gpRow .rm{grid-column:1/-1;justify-self:end;margin:-4px -10px 0 0}
+  .gpRow:only-child .rm{display:none}
+  .gpAdd{width:100%;min-height:44px;border:1px dashed var(--field);border-radius:12px;
+    background:none;font-size:15px}
+  .gpFoot{display:flex;gap:8px;margin-top:18px}
+  .gpFoot .act{flex:1}
+  .gpFoot #syForget{flex:none;margin-right:auto;margin-left:-10px;padding:0 10px;background:none;
+    border-color:transparent;color:var(--danger)}
+  .syL{display:block;font-size:15px;font-weight:600;margin:16px 0 6px}
+  .syL .faint{display:block;font-size:14px;font-weight:400}
+  .syNote{font-size:14px;color:var(--dim);margin-top:8px}
+
+  .clCard{position:fixed;z-index:999;left:max(16px,env(safe-area-inset-left));
+    top:max(56px,calc(env(safe-area-inset-top) + 48px));width:min(440px,calc(100vw - 32px));
+    max-height:calc(100vh - 88px);max-height:calc(100dvh - 88px);
+    margin:0;padding:0 20px;overflow:auto;font-size:15px;background:var(--glass-solid) !important}
+  .clCard .gpHead{padding-top:20px}
+  .clCard .clItem{margin-bottom:16px}
+  .clCard .clItem div{color:var(--dim);font-size:14px}
+  .clCard ul{margin:4px 0 0 18px;color:var(--dim)}
+  .clFoot{position:sticky;bottom:0;padding:12px 0 16px;background:var(--glass-solid);text-align:right}
+
+  #toast{position:fixed;z-index:1000;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
+    width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;
+    background:var(--txt);color:var(--bg);font-size:15px;pointer-events:none;opacity:0;
+    transform:translate(-50%,12px);transition:transform .25s ease,opacity .2s}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (hover:hover){
+    .cat:not(.on):hover,.act:not(.primary):not(#stopBtn):not(:disabled):hover,
+    #water [data-ml]:not(:active):hover,.tot:hover{background:var(--sunk)}
+    footer .act:not(:disabled):hover{color:var(--txt)}
+    .gapfill:hover{background:var(--hatch)}
+    #wUndo:hover,#comboClear:hover,#filterClear:hover{color:var(--txt)}
+    .del:hover,.rm:hover{color:var(--danger)}
+    td input:hover,td select:hover{border-color:var(--field)}
+  }
+
+  /* ---------- tablet ---------- */
+  @media (min-width:600px){
+    body{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+    #now{padding:20px 24px 24px}
+    #cats{grid-template-columns:repeat(5,1fr)}
+    .cat,.cat:nth-child(-n+2){grid-column:auto;min-height:84px;font-size:16px}
+    .cat .sub{display:block;flex-basis:100%;margin-top:2px}
+    .cat.on .sub{display:none}
+  }
+  /* ---------- laptop: controls left, the day right ---------- */
+  @media (min-width:1000px){
+    body{max-width:1240px;--gx:24%}
+    main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:0 48px;align-items:start}
+    #cats{grid-template-columns:1fr;gap:6px}
+    .cat,.cat:nth-child(-n+2){min-height:50px;padding:0 16px;flex-wrap:nowrap}
+    .cat .sub,.cat.on .stop{flex:none;margin:0 0 0 auto;font-size:14px}
+    .day>.sect:first-child{margin-top:4px}
+    #totals{grid-template-columns:repeat(6,1fr)}
+    #nowTime{font-size:68px}
+  }
+  @media (min-width:1000px) and (min-height:760px){.do{position:sticky;top:8px}}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition:none !important;animation:none !important}
+    .cat:active{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Time Logger <button id="verBadge" title="See what changed" aria-label="Version 2.0, see what changed">v2.0</button></h1>
+  <div id="dateLbl" class="mono"></div>
+</header>
+
+<main>
+<div class="do">
+  <div id="now">
+    <div id="nowCat">Nothing running</div>
+    <div id="nowSince" class="mono"></div>
+    <div id="nowTime" class="mono">00:00:00</div>
+    <div class="row">
+      <input type="text" id="note" placeholder="Add a note (optional)" aria-label="Note for the running activity" disabled>
+      <button class="act warn" id="stopBtn" disabled>Stop</button>
+    </div>
+  </div>
+
+  <div id="cats" role="group" aria-label="Start a category"></div>
+
+  <div id="water" role="group" aria-label="Log water">
+    <div class="wHead">
+      <span class="wl">Water</span>
+      <span id="wTot" class="mono">0.00 L</span>
+      <button id="wUndo" hidden>Undo</button>
+    </div>
+    <button data-ml="250">250 ml</button>
+    <button data-ml="500">500 ml</button>
+    <button data-ml="750">750 ml</button>
+    <button data-ml="1000">1 L</button>
+  </div>
+</div>
+
+<div class="day">
+  <section class="sect">
+    <div class="sHead">
+      <h2 id="sectDayLabel">Today</h2>
+      <select id="datePicker" aria-label="Day to show"></select>
+    </div>
+    <div id="tl"></div>
+    <div id="tlAxis" class="mono" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <p class="hint">Striped parts are gaps. Tap one to fill it.</p>
+  </section>
+
+  <section class="sect">
+    <div class="sHead">
+      <h2>Totals</h2>
+      <span class="hint">Tap to combine and filter</span>
+    </div>
+    <div id="totals"></div>
+    <div id="combo"><div id="comboInner"></div></div>
+  </section>
+
+  <section class="sect">
+    <div class="sHead"><h2>Entries</h2></div>
+    <div id="list"></div>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="fRow">
+    <span id="dirty">Nothing logged yet</span>
+    <button class="act" id="syncBtn">Sync now</button>
+    <button class="act" id="syCfg">Sync settings</button>
+  </div>
+  <div class="fRow">
+    <button class="act" id="addBtn">Manual entry</button>
+    <button class="act" id="impBtn">Import JSON</button>
+    <button class="act" id="expBtn" disabled>Export JSON</button>
+    <button class="act warn" id="clrBtn">Clear…</button>
+  </div>
+</footer>
+
+<div id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syHead" hidden>
+  <div class="gpCard">
+    <div class="gpHead" id="syHead">Sync settings</div>
+    <p class="syNote">Data is stored in your <strong>private</strong> GitHub repo, one file per day. This page never sends it anywhere else.</p>
+    <label class="syL" for="syRepo">Private data repo <span class="faint">owner/name</span></label>
+    <input class="syIn" id="syRepo" placeholder="your-username/time-logger-data" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label class="syL" for="syTok">Fine-grained token <span class="faint">Contents: read &amp; write, that repo only</span></label>
+    <input class="syIn" id="syTok" type="password" placeholder="github_pat_…" autocomplete="off">
+    <p class="syNote">Stored only in this browser's localStorage. Never committed, never leaves this device except as an auth header to api.github.com.</p>
+    <div class="gpFoot">
+      <button class="act" id="syForget">Forget token</button>
+      <button class="act" id="syCancel">Cancel</button>
+      <button class="act primary" id="sySave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="gapModal" role="dialog" aria-modal="true" aria-labelledby="gapHead" hidden>
+  <div class="gpCard">
+    <div class="gpHead" id="gapHead">Fill gap <span id="gapRange"></span></div>
+
+    <button class="act" id="gapPrev" hidden></button>
+    <button class="act" id="gapNext" hidden></button>
+    <div id="gapOr" class="gpOr" hidden>Or choose what you did</div>
+
+    <div id="gapParts"></div>
+    <button class="gpAdd" id="gapAdd">Add another category</button>
+
+    <div class="gpFoot">
+      <button class="act" id="gapCancel">Cancel</button>
+      <button class="act primary" id="gapOk">Fill gap</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   CATEGORIES  (locked: 6, per spec §1)
+   ============================================================ */
+const CATS = [
+  {id:"Study",    color:"var(--study)",    hex:"var(--study)", desc:"focused coursework"},
+  {id:"Sadhana",  color:"var(--sadhana)",  hex:"var(--sadhana)", desc:"formal practice"},
+  {id:"Movement", color:"var(--movement)", hex:"var(--movement)", desc:"run, walk, exposure"},
+  {id:"Domestic", color:"var(--domestic)", hex:"var(--domestic)", desc:"meals, errands, admin"},
+  {id:"Sleep",    color:"var(--sleep)",    hex:"var(--sleep)", desc:"night sleep, naps"},
+];
+const CATMAP = Object.fromEntries(CATS.map(c=>[c.id,c]));
+const TZ = "Europe/Berlin";
+
+/* ============================================================
+   STATE  — persisted to localStorage so page reloads survive.
+   Note: the "no localStorage" rule was for artifact previews only;
+   as a local file in Chrome, localStorage works fine.
+   ============================================================ */
+let entries = [];      // completed: {id,category,start,end,note}
+let active  = null;    // running:   {id,category,start,note}
+let water   = [];      // v1.7 — {ml, t:epoch}. Flat log; totals computed per day.
+let dirty   = false;
+
+const LS_KEY = 'timelog_v1';
+const SY = 'timelog_sync';             // {repo, tok, shas} — this browser only
+let sy = {repo:'', tok:'', shas:{}}, syLast = null;
+try{ Object.assign(sy, JSON.parse(localStorage.getItem(SY)||'{}')); }catch(e){}
+const saveSy = () => { try{ localStorage.setItem(SY, JSON.stringify(sy)); }catch(e){} };
+
+/* v2.0 — every item carries `u`, the time it was last changed, and deletions
+   leave a tombstone. Both are worked out here by comparing with the last saved
+   snapshot, so no other code has to remember to do it. Sync depends on this. */
+let tomb  = {};             // id -> {t: deleted at, d: day}
+let dirtyDays = new Set();  // days changed here and not yet on GitHub
+let snap  = new Map();      // id -> {sig, day}
+let snapActive = '';
+let forgetOnly = false;     // set by Clear: drop from this device, don't delete
+
+const sigE = e => 'e|'+[e.category,+e.start,+e.end,e.note||''].join('|');
+const sigW = w => 'w|'+w.ml+'|'+w.t;
+const sigA = a => a ? [a.id,a.category,+a.start,a.note||''].join('|') : '';
+const dayOfE = e => dayKey(e.start), dayOfW = w => dayKey(new Date(w.t));
+
+function takeSnap(){
+  snap = new Map();
+  entries.forEach(e=>snap.set(e.id,{sig:sigE(e),day:dayOfE(e)}));
+  water.forEach(w=>snap.set(w.id,{sig:sigW(w),day:dayOfW(w)}));
+  snapActive = sigA(active);
+}
+
+function stampChanges(){
+  const now = Date.now(), seen = new Set(); let changed = false;
+  const check = (x,sig,day)=>{
+    seen.add(x.id);
+    const o = snap.get(x.id);
+    if(o && o.sig===sig) return;
+    x.u = now; delete tomb[x.id];
+    dirtyDays.add(day); if(o) dirtyDays.add(o.day);
+    changed = true;
+  };
+  entries.forEach(e=>check(e,sigE(e),dayOfE(e)));
+  water.forEach(w=>{ if(!w.id) w.id=uuid(); check(w,sigW(w),dayOfW(w)); });
+  snap.forEach((o,id)=>{
+    if(seen.has(id)) return;
+    changed = true;
+    if(!forgetOnly){ tomb[id]={t:now,d:o.day}; dirtyDays.add(o.day); }
+  });
+  if(sigA(active)!==snapActive){ if(active) active.u=now; changed=true; }
+  forgetOnly = false;
+  return changed;
+}
+
+function persist(){
+  takeSnap();
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      entries: entries.map(e=>({id:e.id, category:e.category, start:+e.start,
+        end:+e.end, note:e.note||"", u:e.u||0})),
+      active: active ? {id:active.id, category:active.category,
+        start:+active.start, note:active.note||"", u:active.u||0} : null,
+      water, tomb, dirtyDays:[...dirtyDays]
+    }));
+  } catch(e){ toast('Could not save on this device — export now'); }
+}
+
+function saveState(){
+  if(!stampChanges()) return;          // the 1s tick usually has nothing to save
+  persist();
+  if(typeof queueSync==='function') queueSync();
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    const s = JSON.parse(raw);
+    if(Array.isArray(s.entries)){
+      entries = s.entries.map(e=>({
+        id:e.id, category:e.category,
+        start:new Date(e.start), end:new Date(e.end), note:e.note||"", u:e.u
+      })).filter(e=>!isNaN(e.start)&&!isNaN(e.end));
+    }
+    if(Array.isArray(s.water)) water = s.water.filter(w=>w && +w.ml>0 && +w.t>0);
+    if(s.active && s.active.id && s.active.start){
+      const st = new Date(s.active.start);
+      if(!isNaN(st)) active = { id:s.active.id, category:s.active.category, start:st, note:s.active.note||"", u:s.active.u||0 };
+    }
+    tomb = s.tomb||{}; dirtyDays = new Set(s.dirtyDays||[]);
+    /* data saved by v1.x has no `u`: leave it out of the snapshot so it counts
+       as new and gets uploaded */
+    takeSnap();
+    entries.concat(water).forEach(x=>{ if(!x.id || x.u===undefined) snap.delete(x.id); });
+  } catch(e){ /* corrupt data — start fresh */ }
+}
+
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+      const r=Math.random()*16|0; return (c==='x'?r:(r&0x3|0x8)).toString(16);}));
+
+/* ---------- time helpers ---------- */
+const pad = n => String(n).padStart(2,'0');
+const hhmm = d => pad(d.getHours())+":"+pad(d.getMinutes());
+const durMin = (a,b) => Math.max(0, Math.round((b-a)/60000));
+
+function isoOffset(d){                       // local ISO with real offset
+  const o = -d.getTimezoneOffset();
+  const s = o>=0?"+":"-", a=Math.abs(o);
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+
+         pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+
+         s+pad(Math.floor(a/60))+":"+pad(a%60);
+}
+function dayKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+
+/* R10 — an entry belongs to the calendar date of its START */
+let viewDate = dayKey(new Date());   // which day the view shows
+
+function viewEntries(){
+  return entries.filter(e => dayKey(e.start)===viewDate);
+}
+function todaysEntries(){ return entries.filter(e => dayKey(e.start)===dayKey(new Date())); }
+
+function availableDates(){
+  const today = dayKey(new Date());
+  const s = new Set(entries.map(dayOfE).concat(water.map(dayOfW)));
+  s.add(today);
+  return [...s].sort().reverse();   // newest first
+}
+
+const dateLbl = d => new Date(d+'T12:00:00').toLocaleDateString('en-GB',
+  {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+function updateDatePicker(){
+  const sel = document.getElementById('datePicker');
+  const dates = availableDates();
+  // rebuild only if options changed
+  const cur = [...sel.options].map(o=>o.value).join('|');
+  if(cur === dates.join('|')) return;
+  const prev = sel.value;
+  sel.innerHTML = dates.map(d=>`<option value="${d}">${dateLbl(d)}</option>`).join('');
+  sel.value = dates.includes(prev) ? prev : dates[0];
+  viewDate = sel.value;
+}
+
+function markDirty(){
+  dirty = (entries.length>0 || active!==null);
+  const el = document.getElementById('dirty');
+  el.className = dirty ? 'on' : '';
+  const n = entries.length + (active?1:0);
+  el.textContent = dirty ? `${n} entr${n===1?'y':'ies'} on this device only`
+                         : 'Nothing logged yet';
+  document.getElementById('expBtn').disabled = (entries.length===0 && !active && !water.length);
+  saveState();   // saves only when something changed
+  if(sy.repo && sy.tok){               // with sync on, 'dirty' means not on GitHub yet
+    dirty = dirtyDays.size>0;
+    el.className = dirty ? 'on' : '';
+    el.textContent = dirty ? 'Changes waiting to sync' : (syLast ? 'Synced '+hhmm(syLast) : 'Not synced yet');
+  }
+}
+
+/* ============================================================
+   CORE RULES  R1–R7
+   ============================================================ */
+function closeActive(at){                    // R5
+  if(!active) return;
+  const end = at || new Date();
+  entries.push({...active, end});            // R7 — sub-60s kept
+  active = null;
+}
+
+function startCat(cat){
+  const now = new Date();
+  if(active && active.category===cat){       // R4 — toggle off
+    closeActive(now); render(); return;
+  }
+  closeActive(now);                          // R3 — no gap
+  active = {id:uuid(), category:cat, start:now, note:""};  // R1, R2
+  render();
+  document.getElementById('note').focus();
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render(){
+  const now = new Date();
+  document.getElementById('dateLbl').textContent =
+    now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+
+  /* --- now panel --- */
+  const nowEl=document.getElementById('now'), catEl=document.getElementById('nowCat'),
+        tEl=document.getElementById('nowTime'), sEl=document.getElementById('nowSince');
+  if(active){
+    const ms = now - active.start, s=Math.floor(ms/1000);
+    nowEl.className='live';
+    nowEl.style.setProperty('--c', CATMAP[active.category].hex);
+    document.documentElement.style.setProperty('--run', CATMAP[active.category].hex);
+    catEl.textContent = active.category;
+    tEl.textContent = pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);
+    sEl.textContent = "since "+hhmm(active.start);
+  }else{
+    nowEl.className=''; document.documentElement.style.removeProperty('--run');
+    catEl.textContent='Nothing running';
+    tEl.textContent='00:00:00'; sEl.textContent='Tap one to start';
+  }
+
+  /* --- buttons --- */
+  const cw=document.getElementById('cats');
+  if(cw.children.length===0){
+    CATS.forEach(c=>{
+      const b=document.createElement('button');
+      b.className='cat'; b.style.setProperty('--c',c.hex); b.dataset.cat=c.id;
+      b.innerHTML=`<span class="bar"></span>${c.id}<span class="sub">${c.desc}</span><span class="stop">Tap to stop</span>`;
+      b.onclick=()=>startCat(c.id);
+      cw.appendChild(b);
+    });
+  }
+  [...cw.children].forEach(b=>{
+    const on = !!active && active.category===b.dataset.cat;
+    b.className = 'cat' + (on ? ' on' : '');
+    b.setAttribute('aria-pressed', on);
+  });
+
+  document.getElementById('stopBtn').disabled = !active;
+  const noteEl=document.getElementById('note');
+  noteEl.disabled = !active;
+  if(active && document.activeElement!==noteEl) noteEl.value = active.note||"";
+  if(!active) noteEl.value="";
+
+  renderWater();
+  updateDatePicker();
+  const isToday = viewDate === dayKey(now);
+  const list = viewEntries().slice().sort((a,b)=>a.start-b.start);
+  const refocus = focusKey();
+  renderTimeline(list, now, isToday);
+  renderTotals(list, now, isToday);
+  renderList(list, now);
+  if(refocus){ const f=document.querySelector(refocus); if(f && f!==document.activeElement) f.focus({preventScroll:true}); }
+  markDirty();
+}
+
+/* The timeline, totals and list are rebuilt every second while a timer runs.
+   This finds the focused control again so keyboard users keep their place. */
+function focusKey(){
+  const a=document.activeElement; if(!a) return '';
+  if(a.matches('.gapfill')) return `.gapfill[data-gs="${a.dataset.gs}"]`;
+  if(a.matches('.tot')) return `.tot[data-cat="${a.dataset.cat}"]`;
+  if(a.matches('.del')) return `tr[data-id="${a.closest('tr').dataset.id}"] .del`;
+  if(a.matches('#comboClear,#filterClear')) return '#'+a.id;
+  return '';
+}
+/* Gaps and total cards are divs: let Enter and Space press them. */
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ') && e.target.matches('.gapfill,.tot')){ e.preventDefault(); e.target.click(); }
+});
+
+function renderTimeline(list, now, isToday){
+  const tl=document.getElementById('tl'); tl.innerHTML='';
+  const midnight=new Date(viewDate+'T00:00:00');
+  const DAY=1440;
+  const segs=[...list];
+  if(isToday && active) segs.push({...active,end:now});
+  segs.sort((a,b)=>a.start-b.start);
+
+  /* v1.9 — the editable horizon. On today, nothing after "now" is a gap I can
+     fill; it simply hasn't happened. On a past day the whole 1440 is fair game. */
+  const horizon = isToday ? Math.min(DAY,(now-midnight)/60000) : DAY;
+
+  const mkGap=(a,b)=>{                       // a,b = minutes from midnight
+    const g=document.createElement('div');
+    g.style.width=((b-a)/DAY*100)+"%";
+    if(b<=horizon && b-a>=1){                // fillable: in the past, ≥1 min
+      g.className='gapfill';
+      g.dataset.gs=a; g.dataset.ge=b;
+      g.title=`Gap ${minLbl(a)}–${minLbl(b)}, ${durLbl(Math.round(b-a))}. Fill it`;
+      g.tabIndex=0; g.setAttribute('role','button'); g.setAttribute('aria-label',g.title);
+    }
+    tl.appendChild(g);
+  };
+
+  let cursor=0;
+  segs.forEach(e=>{
+    const s=Math.max(0,(e.start-midnight)/60000);
+    const en=Math.min(DAY,(e.end-midnight)/60000);
+    if(en<=0||s>=DAY||en<=s) return;
+    if(s>cursor) mkGap(cursor,s);
+    const d=document.createElement('div'); d.className='seg';
+    d.style.width=((en-Math.max(s,cursor))/DAY*100)+"%";
+    d.style.background=CATMAP[e.category].hex;
+    d.title=`${e.category} ${hhmm(e.start)}–${hhmm(e.end)}`;
+    tl.appendChild(d);
+    cursor=Math.max(cursor,en);
+  });
+  if(cursor<DAY){
+    /* split the trailing stretch at the horizon so only the past half is
+       clickable and the future half stays inert */
+    if(cursor<horizon) mkGap(cursor,horizon);
+    if(horizon<DAY){
+      const g=document.createElement('div');
+      g.style.width=((DAY-Math.max(cursor,horizon))/DAY*100)+"%";
+      tl.appendChild(g);
+    }
+  }
+}
+
+const minLbl = m => pad(Math.floor(m/60))+":"+pad(Math.round(m)%60);
+
+/* ============================================================
+   FILL A GAP  (v1.9)
+   Click a gap on the timeline → extend the block before it, extend the block
+   after it, or carve it into one or more categories.
+
+   Everything is held in minutes-from-midnight of the VIEWED day, converted to
+   Date only on commit. Keeping one unit throughout is what stops the
+   arithmetic drifting.
+   ============================================================ */
+let gapCtx = null;          // {gs, ge, prev, next}
+
+document.getElementById('tl').onclick = e=>{
+  const g = e.target.closest('.gapfill'); if(!g) return;
+  openGap(+g.dataset.gs, +g.dataset.ge);
+};
+
+function openGap(gs, ge){
+  const mid = new Date(viewDate+'T00:00:00');
+  const toDate = m => new Date(mid.getTime()+Math.round(m)*60000);
+
+  /* neighbours: the entry ending exactly at gs, and the one starting at ge.
+     The running timer counts as a neighbour — forgetting to start it is one of
+     the main ways a gap appears in the first place. */
+  const all = entries.filter(x=>dayKey(x.start)===viewDate)
+    .concat(active && dayKey(active.start)===viewDate ? [active] : []);
+  const mins = d => (d-mid)/60000;
+  const prev = all.find(x=>Math.abs(mins(x.end||new Date())-gs)<0.6 && x!==active) ||
+               all.find(x=>Math.abs(mins(x.end||0)-gs)<0.6);
+  const next = all.find(x=>Math.abs(mins(x.start)-ge)<0.6);
+
+  gapCtx = {gs, ge, prev, next, toDate};
+
+  const m = document.getElementById('gapModal');
+  document.getElementById('gapRange').textContent =
+    `${minLbl(gs)} – ${minLbl(ge)}, ${durLbl(Math.round(ge-gs))}`;
+
+  const bPrev=document.getElementById('gapPrev'), bNext=document.getElementById('gapNext');
+  bPrev.hidden = !prev; bNext.hidden = !next;
+  if(prev) bPrev.textContent = `Extend ${prev.category} forward`;
+  if(next) bNext.textContent = `Extend ${next.category===undefined?'':next.category} back`
+                             + (next===active ? ' (running)' : '');
+
+  document.getElementById('gapOr').hidden = !prev && !next;
+  gapRows(true);
+  m.hidden = false;
+}
+
+function closeGap(){ document.getElementById('gapModal').hidden = true; gapCtx = null; }
+
+/* --- the rows editor. One row pre-filled with the whole gap is the simple
+       case; adding rows is the split case. Same code path for both. --- */
+function gapRows(reset){
+  const box = document.getElementById('gapParts');
+  if(reset){
+    box.innerHTML='';
+    addRow(gapCtx.gs, gapCtx.ge);
+  }
+}
+
+function addRow(from, to){
+  const box=document.getElementById('gapParts');
+  const r=document.createElement('div'); r.className='gpRow';
+  r.innerHTML =
+    `<select aria-label="Category">${CATS.map(c=>`<option>${c.id}</option>`).join('')}</select>`+
+    `<input class="t" aria-label="From" value="${minLbl(from)}">`+
+    `<span class="faint">–</span>`+
+    `<input class="t" aria-label="To" value="${minLbl(to)}">`+
+    `<button class="rm">Remove</button>`;
+  r.querySelector('.rm').onclick=()=>{
+    if(box.children.length>1) r.remove();
+  };
+  box.appendChild(r);
+}
+
+document.getElementById('gapAdd').onclick=()=>{
+  const box=document.getElementById('gapParts');
+  const lastEnd=parseHM(box.lastElementChild.querySelectorAll('input')[1].value);
+  const from = (lastEnd!=null && lastEnd<gapCtx.ge) ? lastEnd : gapCtx.gs;
+  addRow(from, gapCtx.ge);
+};
+
+const parseHM = v=>{
+  const m=String(v).trim().match(/^(\d{1,2}):(\d{2})$/); if(!m) return null;
+  const h=+m[1], mi=+m[2];
+  if(h>24||mi>59||(h===24&&mi>0)) return null;
+  return h*60+mi;
+};
+
+document.getElementById('gapCancel').onclick=closeGap;
+
+document.getElementById('gapPrev').onclick=()=>{
+  const {prev,ge,toDate}=gapCtx;
+  prev.end = toDate(ge);                    // stretch the earlier block forward
+  closeGap(); render(); toast(`${prev.category} extended to ${minLbl(ge)}`);
+};
+
+document.getElementById('gapNext').onclick=()=>{
+  const {next,gs,toDate}=gapCtx;
+  next.start = toDate(gs);                  // pull the later block back
+  closeGap(); render();
+  toast(`${next.category} now starts ${minLbl(gs)}`);
+};
+
+document.getElementById('gapOk').onclick=()=>{
+  const {gs,ge,toDate}=gapCtx;
+  const rows=[...document.getElementById('gapParts').children];
+  const parts=[];
+
+  for(const r of rows){
+    const sel=r.querySelector('select'), ins=r.querySelectorAll('input');
+    const a=parseHM(ins[0].value), b=parseHM(ins[1].value);
+    if(a==null||b==null) return toast('Times must be HH:MM');
+    if(b<=a)             return toast(`${minLbl(a)}–${minLbl(b)}: end must be after start`);
+    if(a<gs-0.01||b>ge+0.01)
+      return toast(`Must stay inside ${minLbl(gs)}–${minLbl(ge)}`);
+    parts.push({cat:sel.value, a, b});
+  }
+
+  parts.sort((x,y)=>x.a-y.a);
+  for(let i=1;i<parts.length;i++)
+    if(parts[i].a < parts[i-1].b-0.01)
+      return toast(`Parts overlap at ${minLbl(parts[i].a)}`);
+
+  parts.forEach(p=>entries.push({
+    id:uuid(), category:p.cat, start:toDate(p.a), end:toDate(p.b), note:''
+  }));
+
+  const filled=parts.reduce((s,p)=>s+(p.b-p.a),0);
+  const left=Math.round(ge-gs-filled);
+  closeGap(); render();
+  toast(`Added ${parts.length} block${parts.length>1?'s':''}`+
+        (left>0?` · ${left}m still gap`:''));
+};
+
+function computeTotals(list, now, isToday){
+  const t=Object.fromEntries(CATS.map(c=>[c.id,0]));
+  list.forEach(e=>{ t[e.category]+=durMin(e.start,e.end); });
+  if(isToday && active) t[active.category]+=durMin(active.start,now);
+  return t;
+}
+
+/* ---------- water (v1.7) ----------
+   Flat log of {ml,t}. Totals are derived per viewed day, so it follows the
+   date picker for free and needs no per-day bucket of its own. */
+const waterOfDay = () => water.filter(w=>dayKey(new Date(w.t))===viewDate).sort((a,b)=>a.t-b.t);
+
+function renderWater(){
+  const d  = waterOfDay();
+  const ml = d.reduce((a,w)=>a+w.ml,0);
+  document.getElementById('wTot').textContent = (ml/1000).toFixed(2)+' L';
+  /* The undo button names the amount it will remove, and only exists when
+     there is something to remove — so its presence is the affordance and no
+     tooltip is needed (there are no tooltips on a phone anyway). */
+  const u = document.getElementById('wUndo');
+  const last = d[d.length-1];
+  u.hidden = !last;
+  if(last) u.textContent = 'Undo '+(last.ml===1000?'1 L':last.ml+' ml');
+}
+
+document.getElementById('water').onclick = e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.id==='wUndo'){
+    const d = waterOfDay(); if(!d.length) return;
+    const last = d[d.length-1];
+    water.splice(water.lastIndexOf(last),1);
+    render();                       // press again to keep walking back
+    return;
+  }
+  const ml = +b.dataset.ml;
+  /* logged against the viewed day at the current time-of-day, so adding to a
+     past day works without a second UI */
+  const now = new Date();
+  const t = viewDate===dayKey(now) ? now
+          : new Date(viewDate+'T'+pad(now.getHours())+':'+pad(now.getMinutes())+':00');
+  water.push({id:uuid(), ml, t:t.getTime()});
+  render();
+};
+
+/* v1.4 — multi-select combined totals */
+let selected = new Set();
+const fmtDur = m => Math.floor(m/60)+"h "+pad(m%60)+"m";
+const durLbl = m => m<60 ? m+"m" : fmtDur(m);
+
+function renderTotals(list, now, isToday){
+  const t=computeTotals(list,now,isToday);
+  const logged=Object.values(t).reduce((a,b)=>a+b,0);
+  // For past days: elapsed = full 1440 min. For today: elapsed = minutes so far.
+  const refDate = isToday ? now : new Date(viewDate+'T23:59:59');
+  const midnight = new Date(viewDate+'T00:00:00');
+  const elapsed=Math.round((refDate-midnight)/60000);
+  const gap=Math.max(0,elapsed-logged);                     // R6 — computed
+  const fmt=fmtDur;
+  const box=document.getElementById('totals'); box.innerHTML='';
+
+  const mk=(id,hex,mins)=>{
+    const d=document.createElement('div');
+    d.className='tot'+(selected.has(id)?' sel':'');
+    d.style.setProperty('--c',hex);
+    d.dataset.cat=id;
+    d.tabIndex=0; d.setAttribute('role','button'); d.setAttribute('aria-pressed',selected.has(id));
+    d.innerHTML=`<div class="k">${id}</div><div class="v mono">${fmt(mins)}</div>
+      <div class="p mono">${elapsed?Math.round(mins/elapsed*100):0}% of day</div>`;
+    d.onclick=()=>{
+      selected.has(id) ? selected.delete(id) : selected.add(id);
+      render();
+    };
+    box.appendChild(d);
+  };
+
+  CATS.forEach(c=>mk(c.id,c.hex,t[c.id]));
+  mk('Gap','var(--gap)',gap);
+
+  renderCombo({...t, Gap:gap}, elapsed);
+}
+
+function renderCombo(all, elapsed){
+  const bar=document.getElementById('combo');
+  const inner=document.getElementById('comboInner');
+  if(selected.size===0){ bar.className=''; return; }
+
+  const picks=[...selected];
+  const sum=picks.reduce((a,k)=>a+(all[k]||0),0);
+  const hexOf=id => CATMAP[id] ? CATMAP[id].hex : 'var(--gap)';
+
+  inner.innerHTML=
+    `<div id="comboLabel">`+
+      picks.map(p=>`<span class="chip" style="--c:${hexOf(p)}">${p}</span>`).join('')+
+      (picks.length>1?`<span class="faint">combined</span>`:'')+
+    `</div>`+
+    `<div style="display:flex;align-items:baseline">`+
+      `<span id="comboVal" class="mono">${fmtDur(sum)}</span>`+
+      `<span id="comboPct" class="mono">${elapsed?Math.round(sum/elapsed*100):0}% of day</span>`+
+    `</div>`+
+    `<button id="comboClear">Clear selection</button>`;
+
+  bar.className='on';
+  document.getElementById('comboClear').onclick=e=>{
+    e.stopPropagation(); selected.clear(); render();
+  };
+}
+
+function renderList(list, now){
+  const wrap=document.getElementById('list');
+
+  /* Guard: the 1s tick must not rebuild the table while a field is being
+     edited, or the keystrokes get wiped. Tick the live duration only. */
+  const ae=document.activeElement;
+  if(wrap.contains(ae) && (ae.tagName==='INPUT'||ae.tagName==='SELECT')){
+    const cell=wrap.querySelector('tr.live td:nth-child(3)');
+    if(cell && active) cell.textContent=durLbl(durMin(active.start,now));
+    return;
+  }
+
+  /* v1.6 — selecting total cards filters this list to those categories.
+     Gap is a computed pseudo-category with no entries behind it, so it can
+     narrow the view to nothing; that case is handled explicitly below. */
+  const filtering = selected.size>0;
+  const showCat = c => !filtering || selected.has(c);
+
+  const all=[...list].reverse();
+  const rows = filtering ? all.filter(e=>showCat(e.category)) : all;
+  const showActive = active && showCat(active.category);
+
+  if(!all.length && !active){
+    wrap.innerHTML='<div class="empty">No entries yet. Tap a category to start.</div>'; return;
+  }
+  if(filtering && !rows.length && !showActive){
+    const only=[...selected].join(' + ');
+    wrap.innerHTML=`<div class="empty">No entries in <strong>${only}</strong>`+
+      (selected.has('Gap')?'. A gap is time with nothing logged, so it has no entries.':'.')+
+      `<br>Tap the selected totals again to see everything.</div>`;
+    return;
+  }
+
+  let h='';
+  if(filtering){
+    h+=`<div id="filterNote"><span>Showing <strong>${[...selected].filter(s=>s!=='Gap').join(' + ')||'—'}</strong> `+
+       `(${rows.length+(showActive?1:0)} of ${all.length+(active?1:0)} entries)</span>`+
+       `<button id="filterClear">Show all</button></div>`;
+  }
+  h+=`<table><thead><tr><th style="width:148px">Category</th><th style="width:160px">Start – End</th>
+    <th style="width:72px">Length</th><th>Note</th><th style="width:60px"></th></tr></thead><tbody>`;
+  if(showActive){
+    const c=CATMAP[active.category];
+    h+=`<tr class="live" style="--c:${c.hex}"><td class="cat-cell"><span class="pill">${active.category}</span></td>
+      <td class="mono">${hhmm(active.start)} – <span class="faint">now</span></td>
+      <td class="mono">${durLbl(durMin(active.start,now))}</td>
+      <td class="faint">${active.note?escapeHtml(active.note):''}</td><td></td></tr>`;
+  }
+  rows.forEach(e=>{
+    const c=CATMAP[e.category];
+    h+=`<tr data-id="${e.id}" style="--c:${c.hex}">
+      <td class="cat-cell"><select data-f="category" aria-label="Category">${CATS.map(x=>
+        `<option${x.id===e.category?' selected':''}>${x.id}</option>`).join('')}</select></td>
+      <td class="mono"><input class="t" data-f="start" aria-label="Start" value="${hhmm(e.start)}">
+        <span class="faint">–</span> <input class="t" data-f="end" aria-label="End" value="${hhmm(e.end)}"></td>
+      <td class="mono">${durLbl(durMin(e.start,e.end))}</td>
+      <td><input data-f="note" value="${escapeAttr(e.note||'')}" aria-label="Note" placeholder="Add a note"></td>
+      <td><button class="del" aria-label="Delete ${e.category} ${hhmm(e.start)}">Delete</button></td></tr>`;
+  });
+  wrap.innerHTML=h+'</tbody></table>';
+
+  const fc=document.getElementById('filterClear');
+  if(fc) fc.onclick=()=>{ selected.clear(); render(); };
+
+  /* R8 — edit ; R9 — delete */
+  wrap.querySelectorAll('tr[data-id]').forEach(tr=>{
+    const e=entries.find(x=>x.id===tr.dataset.id); if(!e) return;
+    tr.querySelectorAll('[data-f]').forEach(inp=>{
+      inp.onchange=()=>{
+        const f=inp.dataset.f;
+        if(f==='category') e.category=inp.value;
+        else if(f==='note') e.note=inp.value;
+        else{
+          const m=inp.value.match(/^(\d{1,2}):(\d{2})$/);
+          if(m){ const d=new Date(e[f]); d.setHours(+m[1],+m[2],0,0); e[f]=d; }
+        }
+        if(e.end<e.start) e.end=new Date(e.start);
+        render();
+      };
+    });
+    tr.querySelector('.del').onclick=()=>{
+      entries=entries.filter(x=>x.id!==e.id); render();
+    };
+  });
+}
+
+const escapeHtml = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const escapeAttr = escapeHtml;
+
+/* ============================================================
+   EXPORT  (spec §2 — idempotent, UUID-keyed)
+   ============================================================ */
+function exportJSON(){
+  const now=new Date();
+  /* Export ALL entries in memory (not just today's) so that imported
+     entries from a previous day are not silently dropped on re-export. */
+  const list=entries.slice().sort((a,b)=>a.start-b.start);
+  if(!list.length && !active && !water.length){ toast('Nothing to export yet'); return; }
+  /* v1.4 — totals now cover EVERYTHING being exported, plus the running block.
+     Previously they were computed from todaysEntries() only, so exporting a
+     past day produced all zeros. */
+  const totals=Object.fromEntries(CATS.map(c=>[c.id,0]));
+  list.forEach(e=>{ totals[e.category]+=durMin(e.start,e.end); });
+  if(active) totals[active.category]+=durMin(active.start,now);
+
+  /* per-day breakdown, since an export can span multiple dates */
+  const byDate={};
+  list.forEach(e=>{
+    const k=dayKey(e.start);
+    if(!byDate[k]) byDate[k]=Object.fromEntries(CATS.map(c=>[c.id,0]));
+    byDate[k][e.category]+=durMin(e.start,e.end);
+  });
+  if(active){
+    const k=dayKey(active.start);
+    if(!byDate[k]) byDate[k]=Object.fromEntries(CATS.map(c=>[c.id,0]));
+    byDate[k][active.category]+=durMin(active.start,now);
+  }
+
+  const logged=Object.values(totals).reduce((a,b)=>a+b,0);
+  /* today-only figures, for the gap calculation */
+  const todayTot=Object.fromEntries(CATS.map(c=>[c.id,0]));
+  todaysEntries().forEach(e=>{ todayTot[e.category]+=durMin(e.start,e.end); });
+  if(active && dayKey(active.start)===dayKey(now)) todayTot[active.category]+=durMin(active.start,now);
+  const loggedToday=Object.values(todayTot).reduce((a,b)=>a+b,0);
+  const midnight=new Date(now); midnight.setHours(0,0,0,0);
+  const gap=Math.max(0,Math.round((now-midnight)/60000)-loggedToday);
+
+  const payload={
+    schema_version:"1.2",
+    date:dayKey(now),
+    timezone:TZ,
+    exported_at:isoOffset(now),
+    entries:list.map(e=>({
+      id:e.id, category:e.category,
+      start:isoOffset(e.start), end:isoOffset(e.end),
+      duration_min:durMin(e.start,e.end),
+      note:e.note||""
+    })),
+    /* 1.1 — the running timer travels with the file so a re-import
+       resumes it rather than silently losing the open block */
+    active: active ? {
+      id:active.id, category:active.category,
+      start:isoOffset(active.start), note:active.note||""
+    } : null,
+    /* v1.7 — water log, with per-day millilitre totals */
+    water: water.slice().sort((a,b)=>a.t-b.t)
+             .map(w=>({id:w.id, ml:w.ml, at:isoOffset(new Date(w.t))})),
+    water_ml_by_date: water.reduce((o,w)=>{
+      const k=dayKey(new Date(w.t)); o[k]=(o[k]||0)+w.ml; return o;
+    },{}),
+    totals_min:totals,              // across everything exported + running block
+    totals_by_date:byDate,          // v1.2 — per-day breakdown
+    logged_min:logged,              // sum of totals_min
+    totals_today_min:todayTot,      // today only
+    logged_today_min:loggedToday,
+    gap_min:gap                     // today only: elapsed − logged_today
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`timelog_${payload.date}_${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast(`Exported ${list.length} entries`);
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show';
+  setTimeout(()=>t.className='',3200);
+}
+
+/* ============================================================
+   IMPORT  — merge by UUID, resume the running timer
+   Purpose: a co-work interruption must not cost the day.
+   Accepts schema 1.0 (no active key) and 1.1.
+   ============================================================ */
+function importJSON(file){
+  const rdr=new FileReader();
+  rdr.onerror=()=>toast('Could not read that file');
+  rdr.onload=ev=>{
+    let p;
+    try{ p=JSON.parse(ev.target.result); }
+    catch{ toast('Not valid JSON'); return; }
+
+    if(!p || !Array.isArray(p.entries)){ toast('Not a time-logger export'); return; }
+    if(!/^1\./.test(String(p.schema_version||''))){
+      toast('Unsupported schema '+p.schema_version); return;
+    }
+
+    const today=dayKey(new Date());
+    if(p.date && p.date!==today){
+      const go=confirm(
+        `This file is from ${p.date}, not today (${today}).\n\n`+
+        `Import anyway? Entries keep their original dates, so they will not `+
+        `appear in today's view or totals.`);
+      if(!go) return;
+    }
+
+    const byId=new Map(entries.map(e=>[e.id,e]));
+    let added=0, updated=0, remapped=0;
+
+    p.entries.forEach(r=>{
+      if(!r || !r.id || !r.start || !r.end) return;
+      let cat=r.category;
+      if(!CATMAP[cat]){ cat='Domestic'; remapped++; }   // default bucket rule
+      const rec={ id:r.id, category:cat,
+                  start:new Date(r.start), end:new Date(r.end), note:r.note||"" };
+      if(isNaN(rec.start)||isNaN(rec.end)) return;
+      if(rec.end<rec.start) rec.end=new Date(rec.start);
+      if(byId.has(r.id)){ Object.assign(byId.get(r.id),rec); updated++; }
+      else{ entries.push(rec); byId.set(r.id,rec); added++; }
+    });
+
+    /* v2.0 — water was exported but never imported back */
+    (p.water||[]).forEach(w=>{
+      const t=new Date(w.at).getTime(), ml=+w.ml;
+      if(!t || !(ml>0)) return;
+      if(water.some(x=>(w.id && x.id===w.id) ||
+          (x.ml===ml && Math.floor(x.t/1000)===Math.floor(t/1000)))) return;
+      water.push({id:w.id||uuid(), ml, t}); added++;
+    });
+
+    /* Resume the open block, if the file carried one.
+       Rule: LOCAL STATE WINS. A file is a snapshot of the past; whatever is
+       running right now is newer, so an import never overrides it. Resume
+       only when nothing is running and the block was not already completed. */
+    let resumed=null;
+    if(p.active && p.active.category && p.active.start){
+      const st=new Date(p.active.start);
+      const alreadyRunning  = active && active.id===p.active.id;
+      const alreadyFinished = entries.some(e=>e.id===p.active.id);
+      if(!isNaN(st) && !alreadyRunning && !alreadyFinished && !active){
+        const cat=CATMAP[p.active.category]?p.active.category:'Domestic';
+        active={ id:p.active.id||uuid(), category:cat, start:st, note:p.active.note||"" };
+        resumed=cat;
+      }
+    }
+
+    render();
+    let msg=`Imported ${added} new`;
+    if(updated) msg+=`, ${updated} updated`;
+    if(remapped) msg+=`, ${remapped} unknown→Domestic`;
+    if(resumed) msg+=` · timer resumed on ${resumed}`;
+    toast(msg);
+  };
+  rdr.readAsText(file);
+}
+
+/* ============================================================
+   MANUAL ENTRY
+   ============================================================ */
+function addManual(){
+  const cat=prompt("Category?\n"+CATS.map((c,i)=>`${i+1}. ${c.id}`).join("\n"));
+  if(!cat) return;
+  const idx=parseInt(cat,10);
+  const chosen = (idx>=1&&idx<=CATS.length) ? CATS[idx-1].id
+                : CATS.find(c=>c.id.toLowerCase()===cat.trim().toLowerCase())?.id;
+  if(!chosen){ toast('Unknown category'); return; }
+  const st=prompt("Start time? (HH:MM)"); if(!st) return;
+  const en=prompt("End time? (HH:MM)");   if(!en) return;
+  const ms=st.match(/^(\d{1,2}):(\d{2})$/), me=en.match(/^(\d{1,2}):(\d{2})$/);
+  if(!ms||!me){ toast('Time must be HH:MM'); return; }
+  const s=new Date(); s.setHours(+ms[1],+ms[2],0,0);
+  const e=new Date(); e.setHours(+me[1],+me[2],0,0);
+  if(e<s){ toast('End is before start'); return; }
+  entries.push({id:uuid(),category:chosen,start:s,end:e,note:prompt("Note? (optional)")||""});
+  render();
+}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+/* ---- changelog modal ---- */
+const CHANGELOG=[
+  {v:"2.0",date:"2026-12-23",label:"Use it from any device",items:["Syncs with a private GitHub repo: entries, water and the running timer","Newest change to an entry wins; deleted entries stay deleted","Refuses to sync to a public repo","Import now restores water too"]},
+  {v:"1.9",date:"2026-11-26",label:"Click a gap to fill it",items:["Gaps on the timeline are clickable","Extend the block before it forward, or the block after it back (the running timer counts as a neighbour)","Or carve the gap into one or more categories with their own times","Validates: HH:MM, end after start, inside the gap, no overlaps between parts","On today, nothing after now is clickable — the future is not a gap","Leftover time stays a gap and the toast says how much"]},
+  {v:"1.8",date:"2026-10-10",label:"Water undo made visible",items:["Undo button reads 'Undo 750 ml' \u2014 plain words, nothing to decode","Only appears when there is something to undo, so its presence is the affordance","Press repeatedly to walk further back","Replaced the \u232b icon and then the \u21b6 arrow \u2014 both were glyphs the reader had to interpret"]},
+  {v:"1.7",date:"2026-10-10",label:"Water tracking",items:["One row: 250 / 500 / 750 / 1L buttons, running total in litres, undo","Flat {ml,t} log — totals derived per day, so it follows the date picker automatically","Persisted with the rest; exported as water[] plus water_ml_by_date"]},
+  {v:"1.6",date:"2026-09-01",label:"Selection filters the entries list",items:["Selecting total cards now also filters the entries list to those categories","Deselect all to see everything again; a banner shows what's filtered with a 'show all' button","Selecting only Gap says so explicitly — Gap is computed and has no entries behind it","The running timer follows the same filter"]},
+  {v:"1.5",date:"2026-09-01",label:"Clear history",items:["Clear… button with three scopes: older than today, the viewed day, or everything","Every scope confirms before deleting; 'everything' asks twice","Falls back to today's view if the viewed date is cleared away","Needed because localStorage persistence (v1.2) meant history only ever grew"]},
+  {v:"1.4",date:"2026-08-31",label:"Combined totals + export totals fix",items:["Click any total card to select it; click more to combine","Animated bar below shows the summed duration and % of day","Export bug: totals_min was computed from today only, so past-day exports came out all zeros — now covers everything exported plus the running block","Export schema 1.2: adds totals_by_date, totals_today_min, logged_today_min"]},
+  {v:"1.3",date:"2026-08-29",label:"Date picker — multi-day view",items:["Dropdown: switch between any loaded date's view","Past-day GAP uses end-of-day, not now","Timeline anchor uses viewed date's midnight"]},
+  {v:"1.2",date:"2026-08-29",label:"localStorage + export-all fix",items:["State survives page reloads and file reopens","Export no longer drops entries from imported past days"]},
+  {v:"1.1",date:"2026-08",label:"Export schema + import idempotency",items:["Schema 1.1: running timer travels with export file","Import merges by UUID — no duplicates","Local state always wins over imported file","Fix: 1s tick no longer wipes a focused input"]},
+  {v:"1.0",date:"2026-08",label:"Initial build",items:["6 categories, live timer, timeline, totals","Entries table with inline edit/delete","Manual entry, JSON export, beforeunload warning"]}
+];
+(function(){
+  const badge=document.getElementById('verBadge');
+  let modal=null;
+  badge.onclick=()=>{
+    if(modal){ modal.remove(); modal=null; return; }
+    modal=document.createElement('div');
+    modal.className='gpCard clCard';
+    modal.innerHTML='<div class="gpHead">What changed</div>'+
+      CHANGELOG.map(c=>`<div class="clItem">
+        <strong>v${c.v} ${c.label}</strong><div>${c.date}</div>
+        <ul>${c.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+      </div>`).join('')+
+      '<div class="clFoot"><button class="act" id="clClose">Close</button></div>';
+    document.body.appendChild(modal);
+    document.getElementById('clClose').onclick=()=>{ modal.remove(); modal=null; };
+  };
+})();
+
+document.getElementById('datePicker').onchange=e=>{
+  viewDate=e.target.value;
+  document.getElementById('sectDayLabel').textContent =
+    viewDate===dayKey(new Date()) ? 'Today' :
+      new Date(viewDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'});
+  render();
+};
+document.getElementById('stopBtn').onclick=()=>{ closeActive(); render(); };
+document.getElementById('expBtn').onclick=exportJSON;
+
+/* ============================================================
+   CLEAR  (v1.5) — three scopes, always guarded.
+   History piles up because localStorage now persists everything;
+   without a way out the only options were "keep forever" or
+   "open devtools", neither of which is a real option.
+   ============================================================ */
+document.getElementById('clrBtn').onclick=()=>{
+  const dates=availableDates().filter(d=>entries.some(e=>dayKey(e.start)===d));
+  if(!entries.length && !active){ toast('Nothing to clear'); return; }
+
+  const olderThan = d => entries.filter(e=>dayKey(e.start)<d).length;
+  const today=dayKey(new Date());
+  const oldCount=olderThan(today);
+  const viewCount=entries.filter(e=>dayKey(e.start)===viewDate).length;
+
+  const choice=prompt(
+    (sy.repo&&sy.tok ? `Clears this device only. GitHub keeps its copy; use Delete on an entry to remove it everywhere.\n\n` : '')+
+    `Clear what?\n\n`+
+    `  1. Entries older than today        (${oldCount} entr${oldCount===1?'y':'ies'})\n`+
+    `  2. The day being viewed — ${viewDate}   (${viewCount} entr${viewCount===1?'y':'ies'})\n`+
+    `  3. EVERYTHING                       (${entries.length} + ${active?'1 running':'0 running'})\n\n`+
+    `Type 1, 2 or 3. Cancel to abort.`);
+  if(!choice) return;
+
+  if(sy.repo && sy.tok && dirtyDays.size){ toast('Sync first — some changes are not on GitHub yet'); return; }
+  let removed=0, label='';
+  if(choice.trim()==='1'){
+    if(!oldCount){ toast('Nothing older than today'); return; }
+    if(!confirm(`Delete ${oldCount} entr${oldCount===1?'y':'ies'} from before ${today}?\n\nExport first if you haven't — this cannot be undone.`)) return;
+    const before=entries.length;
+    entries=entries.filter(e=>dayKey(e.start)>=today);
+    removed=before-entries.length; label='older than today';
+  }
+  else if(choice.trim()==='2'){
+    if(!viewCount){ toast('That day has no entries'); return; }
+    if(!confirm(`Delete all ${viewCount} entr${viewCount===1?'y':'ies'} on ${viewDate}?\n\nThis cannot be undone.`)) return;
+    const before=entries.length;
+    entries=entries.filter(e=>dayKey(e.start)!==viewDate);
+    removed=before-entries.length; label=viewDate;
+  }
+  else if(choice.trim()==='3'){
+    if(!confirm(`Delete ALL ${entries.length} entries${active?' and stop the running timer':''}?\n\nExport first if you haven't — this cannot be undone.`)) return;
+    if(!confirm(`Really? Everything goes.`)) return;
+    removed=entries.length+(active?1:0)+water.length;
+    entries=[]; active=null; water=[]; label='everything';
+  }
+  else { toast('Type 1, 2 or 3'); return; }
+
+  /* if the viewed date no longer exists, fall back to today */
+  if(!entries.some(e=>dayKey(e.start)===viewDate)) viewDate=dayKey(new Date());
+  forgetOnly = true;                   // GitHub copy is kept; use × to delete for good
+  selected.clear();
+  render();
+  toast(`Cleared ${removed} — ${label}`);
+};
+document.getElementById('addBtn').onclick=addManual;
+document.getElementById('impBtn').onclick=()=>document.getElementById('fileIn').click();
+document.getElementById('fileIn').onchange=e=>{
+  const f=e.target.files[0];
+  if(f) importJSON(f);
+  e.target.value='';                                  // allow re-importing same file
+};
+document.getElementById('note').oninput=e=>{ if(active) active.note=e.target.value; };
+document.getElementById('note').onkeydown=e=>{ if(e.key==='Enter') e.target.blur(); };
+window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+
+/* ============================================================
+   GITHUB SYNC  (v2.0)
+   days/YYYY-MM-DD.json  one file per day
+   state.json            the running timer
+   Each entry: the most recent change wins. Deletions are kept as tombstones so
+   a deleted block cannot come back from the other device.
+   ============================================================ */
+let syBusy=false, syAgain=false, syTimer=null, syChecked='';
+
+const $=id=>document.getElementById(id);
+function syFlag(cls,msg){
+  const b=$('syncBtn'); b.className='act'+(cls?' '+cls:'');
+  if(msg) toast(msg);
+}
+$('syCfg').onclick=()=>{ $('syRepo').value=sy.repo||''; $('syTok').value=sy.tok||''; $('syncModal').hidden=false; };
+$('syCancel').onclick=()=>{ $('syncModal').hidden=true; };
+$('sySave').onclick=()=>{
+  const repo=$('syRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/(\.git)?\/*$/,'');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ toast('Repo must look like owner/name'); return; }
+  if(repo!==sy.repo){                       // a different repo has none of our data yet
+    sy.shas={}; entries.forEach(e=>dirtyDays.add(dayOfE(e))); water.forEach(w=>dirtyDays.add(dayOfW(w)));
+    persist();
+  }
+  sy.repo=repo; sy.tok=$('syTok').value.trim(); saveSy();
+  $('syncModal').hidden=true; render(); doSync(true);
+};
+$('syForget').onclick=()=>{ sy.tok=''; saveSy(); $('syTok').value=''; render(); toast('Token removed from this device'); };
+$('syncBtn').onclick=()=>doSync(true);
+
+async function gh(method, path, body){
+  const r = await fetch('https://api.github.com/repos/'+sy.repo+path,{
+    method, cache:'no-store',               // a cached sha would cause false conflicts
+    headers:{Authorization:'Bearer '+sy.tok, Accept:'application/vnd.github+json'},
+    body: body?JSON.stringify(body):undefined
+  });
+  if(r.status===404) return null;
+  if(!r.ok){
+    const e=new Error(r.status===401?'token is wrong or expired':
+      r.status===403||r.status===429?'GitHub refused (permission or rate limit)':'GitHub error '+r.status);
+    e.status=r.status; throw e;
+  }
+  return r.json();
+}
+const b64e = s => { let o=''; new TextEncoder().encode(s).forEach(b=>o+=String.fromCharCode(b)); return btoa(o); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function readFile(path){
+  const f=await gh('GET','/contents/'+path);
+  return f ? {sha:f.sha, data:JSON.parse(b64d(f.content))} : null;
+}
+const writeFile=(path,data,sha)=>gh('PUT','/contents/'+path,{message:'log '+path, content:b64e(JSON.stringify(data,null,2)+'\n'), sha});
+
+function dayPayload(d){
+  const es=entries.filter(e=>dayOfE(e)===d).sort((a,b)=>a.start-b.start||(a.id<b.id?-1:1));
+  const ws=water.filter(w=>dayOfW(w)===d).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
+  const deleted={}; Object.keys(tomb).sort().forEach(id=>{ if(tomb[id].d===d) deleted[id]=tomb[id].t; });
+  return {schema_version:'2.0', date:d, timezone:TZ,
+    entries:es.map(e=>({id:e.id, category:e.category, start:isoOffset(e.start), end:isoOffset(e.end),
+      start_ms:+e.start, end_ms:+e.end, duration_min:durMin(e.start,e.end), note:e.note||'', u:e.u||0})),
+    water:ws.map(w=>({id:w.id, ml:w.ml, at:isoOffset(new Date(w.t)), t:w.t, u:w.u||0})),
+    water_ml:ws.reduce((a,w)=>a+w.ml,0), deleted};
+}
+
+/* Fold one remote day into local state. Local edits are stamped first, and the
+   snapshot is retaken after, so remote changes are never mistaken for mine. */
+function mergeDay(d,p){
+  saveState();
+  const take=(list,r,make)=>{
+    if(!r || !r.id || (tomb[r.id] && tomb[r.id].t>=(r.u||0))) return;
+    const mine=list.find(x=>x.id===r.id);
+    if(mine){ if((r.u||0)>(mine.u||0)) Object.assign(mine,make(r)); }
+    else list.push(make(r));
+    delete tomb[r.id];
+  };
+  Object.entries(p.deleted||{}).forEach(([id,t])=>{
+    const x=entries.find(e=>e.id===id)||water.find(w=>w.id===id);
+    if(x && (x.u||0)>t) return;             // edited after the delete: keep it
+    entries=entries.filter(e=>e.id!==id); water=water.filter(w=>w.id!==id);
+    if(!tomb[id]||tomb[id].t<t) tomb[id]={t,d};
+  });
+  (p.entries||[]).forEach(r=>take(entries,r,r=>({id:r.id, category:CATMAP[r.category]?r.category:'Domestic',
+    start:new Date(r.start_ms||r.start), end:new Date(r.end_ms||r.end), note:r.note||'', u:r.u||0})));
+  (p.water||[]).forEach(r=>take(water,r,r=>({id:r.id, ml:+r.ml, t:+r.t, u:r.u||0})));
+  persist();
+}
+
+/* Two timers can be running if both devices were offline. The later start wins
+   and the earlier one is closed at that moment, so no time is lost. */
+function mergeActive(b){
+  saveState();
+  const over=x=>!x || entries.some(e=>e.id===x.id) || tomb[x.id];
+  const r = b && !over(b) ? {id:b.id, category:CATMAP[b.category]?b.category:'Domestic', start:new Date(b.start), note:b.note||'', u:b.u||0} : null;
+  if(over(active)) active=null;
+  if(r && !active) active=r;
+  else if(r && r.id===active.id){ if(r.u>(active.u||0)) active=r; }
+  else if(r){
+    const late=r.start>active.start?r:active, early=late===r?active:r;
+    active=late; snapActive=sigA(late);
+    entries.push({...early, end:new Date(late.start)});
+    saveState();                            // the closed block is a real change
+  }
+  persist();
+}
+const activeOut=()=>active?{id:active.id, category:active.category, start:+active.start, note:active.note||'', u:active.u||0}:null;
+
+async function pushDay(d){
+  for(let i=0;i<4;i++){
+    const cur=await readFile('days/'+d+'.json');
+    if(cur) mergeDay(d,cur.data);
+    const out=dayPayload(d); dirtyDays.delete(d);
+    if(cur && JSON.stringify(cur.data)===JSON.stringify(out)){ sy.shas[d]=cur.sha; return; }
+    try{
+      const r=await writeFile('days/'+d+'.json',out,cur?cur.sha:undefined);
+      sy.shas[d]=r.content.sha; return;
+    }catch(e){
+      dirtyDays.add(d);
+      if(e.status!==409 && e.status!==422) throw e;   // else: other device wrote first, retry
+    }
+  }
+  throw new Error('kept colliding with another device, will retry');
+}
+
+async function doSync(loud){
+  if(!sy.repo||!sy.tok){ if(loud) $('syCfg').click(); return; }
+  if(syBusy){ syAgain=true; return; }
+  syBusy=true; syFlag('busy');
+  try{
+    if(syChecked!==sy.repo){
+      const info=await gh('GET','');
+      if(!info) throw new Error('repo not found, or the token has no access to it');
+      if(!info.private) throw new Error('that repo is PUBLIC. Use a private one');
+      syChecked=sy.repo;
+    }
+    saveState();
+    const list=await gh('GET','/contents/days')||[];
+    for(const f of list){
+      const d=f.name.replace('.json','');
+      if(!/^\d{4}-\d\d-\d\d$/.test(d) || sy.shas[d]===f.sha) continue;
+      const cur=await readFile('days/'+f.name);
+      if(cur){ mergeDay(d,cur.data); sy.shas[d]=cur.sha; }
+    }
+    for(let i=0;;i++){
+      const st=await readFile('state.json');
+      mergeActive(st&&st.data.active);
+      for(const d of [...dirtyDays].sort()){ await pushDay(d); stampChanges(); persist(); saveSy(); }
+      const a=activeOut();
+      if(JSON.stringify(st?st.data.active:null)===JSON.stringify(a)) break;
+      try{ await writeFile('state.json',{active:a},st?st.sha:undefined); break; }
+      catch(e){ if((e.status!==409&&e.status!==422)||i>2) throw e; }
+    }
+    syLast=new Date(); stampChanges(); persist(); saveSy(); render();
+    syFlag('ok', loud?'Synced':'');
+  }catch(err){
+    stampChanges(); persist(); saveSy(); render();
+    syFlag('err', loud||err.status===401 ? 'Sync failed: '+err.message : '');
+  }finally{
+    syBusy=false;
+    if(syAgain){ syAgain=false; queueSync(); }
+  }
+}
+function queueSync(){ if(sy.repo&&sy.tok){ clearTimeout(syTimer); syTimer=setTimeout(doSync,4000); } }
+document.addEventListener('visibilitychange',()=>doSync());        // on return, and when leaving
+setInterval(()=>{ if(!document.hidden) doSync(); },60000);
+
+loadState();   // restore from localStorage before first render
+if(sy.repo&&sy.tok) setTimeout(doSync,300);   // pull on open
+setInterval(()=>{ if(active) render(); },1000);
+render();
+</script>
+</body>
+</html>
