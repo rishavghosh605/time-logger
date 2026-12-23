@@ -103,7 +103,13 @@
   #water{margin-top:18px}
   .head{display:flex;align-items:baseline;gap:8px;min-height:32px}
   h2{font-size:18px}
-  #wTot{font:600 18px var(--round);color:var(--water)}
+  #wTot{font:600 18px var(--round);color:var(--water);min-height:44px;margin:-8px;padding:0 8px;border-radius:10px}
+  #wMore{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:15px;color:var(--dim);border-radius:10px}
+  #wMore b{font-weight:600;color:var(--txt)}
+  .wRow{display:flex;align-items:center;gap:16px;min-height:44px;padding-left:4px}
+  .wRow+.wRow{border-top:1px solid var(--line)}
+  .wRow b{font-weight:600;min-width:48px}
+  .wRow button{margin-left:auto;min-height:44px;padding:0 4px 0 12px;color:var(--dim);font-size:15px}
   .txtBtn{color:var(--dim);font-size:15px;min-height:44px;padding:0 10px;margin:-8px -10px -8px auto;border-radius:10px}
   .seg4{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:16px;overflow:hidden;margin-top:4px}
   .seg4 button{min-height:48px;font-size:15px;font-weight:500;border-left:1px solid var(--line)}
@@ -140,6 +146,17 @@
   .edit input,.edit select,.gpRow input,.gpRow select,.syIn{display:block;width:100%;height:44px;margin-top:4px;padding:0 12px;
     border:1px solid var(--field);border-radius:12px;background:var(--bg);color:var(--txt);font-size:16px;-webkit-appearance:none;appearance:none}
   .edit select,.gpRow select{-webkit-appearance:auto;appearance:auto}
+  /* ---------- time picker: hour, minute, done ---------- */
+  .tm{font-variant-numeric:tabular-nums;cursor:pointer}
+  .tm.picking{outline:2px solid var(--txt);outline-offset:1px}
+  .tp{grid-column:1/-1;background:var(--bg);border-radius:16px;padding:10px;-webkit-user-select:none;user-select:none}
+  .tp div{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+  .tp p{font-size:13px;color:var(--dim);padding:4px 6px}
+  .tp button{min-height:40px;border-radius:12px;font-variant-numeric:tabular-nums}
+  .tp button.sel{background:var(--txt);color:var(--bg);font-weight:600}
+  .tp .tpFoot{display:flex;justify-content:space-between;gap:0;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+  .tpFoot button{min-height:44px;padding:0 8px;font-size:15px;font-weight:500;white-space:nowrap}
+  .tpFoot button:last-child{font-weight:700}
   .eFoot{grid-column:1/-1;display:flex;justify-content:space-between;margin:0 -10px -6px}
   .eFoot button{min-height:44px;padding:0 10px;font-weight:600;border-radius:10px}
   .del,.rm{color:var(--danger)}
@@ -174,8 +191,6 @@
   .big:disabled{opacity:.6}
   .gpRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding:12px 14px 14px;background:var(--card);border-radius:18px}
   .gpRow label:first-child{grid-column:1/-1}
-  input[type=time]::-webkit-calendar-picker-indicator{display:none}
-  input[type=time]::-webkit-date-and-time-value{text-align:left}
   .rm{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 10px;margin:-2px 0 -10px -10px;font-weight:600}
   #gapParts:not(:has(.gpRow:nth-child(3))) .rm{display:none}
   .note{font-size:15px;color:var(--dim)}
@@ -197,7 +212,7 @@
   @media (max-width:350px){.cat{font-size:12px} .cats{gap:2px} #dateLbl{font-size:13px}}
 
   @media (hover:hover){
-    .nav:hover,.seg4 button:not(:active):hover,.act:not(:disabled):hover,.eRow:hover,.tot:not(.sel):hover,.txtBtn:hover,.close:hover,#dirty:hover{background:var(--press)}
+    .nav:hover,.seg4 button:not(:active):hover,.act:not(:disabled):hover,.eRow:hover,.tot:not(.sel):hover,.txtBtn:hover,.close:hover,#dirty:hover,#wMore:hover,#wTot:not(:disabled):hover,.tp button:not(.sel):hover{background:var(--press)}
     .cat:not(.on):hover .disc{background:color-mix(in srgb,var(--c) 26%,var(--card))}
     .gapfill:hover .hatch{stroke:var(--txt)}
     .seg:hover{opacity:.82}
@@ -253,10 +268,12 @@
   <div id="cats" class="cats" role="group" aria-label="Start an activity"></div>
 
   <section id="water" aria-label="Water">
-    <div class="head"><h2>Water</h2><span id="wTot" class="mono"></span><button id="wUndo" class="txtBtn" hidden>Undo</button></div>
+    <div class="head"><h2>Water</h2><button id="wTot" class="mono" aria-controls="wTimes"></button><button id="wUndo" class="txtBtn" hidden>Undo</button></div>
     <div class="seg4">
       <button data-ml="250">250 ml</button><button data-ml="500">500 ml</button><button data-ml="750">750 ml</button><button data-ml="1000">1 L</button>
     </div>
+    <button id="wMore" aria-controls="wTimes" hidden></button>
+    <div id="wTimes" hidden></div>
   </section>
 </div>
 
@@ -282,7 +299,7 @@
     <button class="act" id="expBtn">Export a file</button>
     <button class="act" id="clrBtn">Clear this device</button>
   </div>
-  <div class="group"><button class="act" id="verBadge"><span>What’s new</span><span class="dim">Version 3.0</span></button></div>
+  <div class="group"><button class="act" id="verBadge"><span>What’s new</span><span class="dim">Version 3.1</span></button></div>
 </div></div>
 
 <div class="sheet" id="gapModal" role="dialog" aria-modal="true" aria-labelledby="gapHead" hidden><div class="gpCard" tabindex="-1">
@@ -674,6 +691,7 @@ function openSheet(id){
   el(id).querySelector('.gpCard').focus({preventScroll:true});
 }
 function closeSheet(s){
+  if(picking && s.contains(picking.inp)) closePicker(true);
   s.hidden=true; if(s.id==='gapModal') gapCtx=null;
   if(sheetFrom && sheetFrom.isConnected) sheetFrom.focus({preventScroll:true});
   sheetFrom=null;
@@ -723,15 +741,75 @@ el('gapSplit').onclick=()=>{ el('gapQuick').hidden=true; el('gapSplitBox').hidde
 function addRow(from,to){
   const r=document.createElement('div'); r.className='gpRow';
   r.innerHTML=`<label>Activity<select>${CATS.map(c=>`<option>${c.id}</option>`).join('')}</select></label>`+
-    `<label>From<input type="time" value="${minLbl(from)}"></label><label>To<input type="time" value="${minLbl(to)}"></label>`+
+    `<label>From${timeField('',minLbl(from))}</label><label>To${timeField('',minLbl(to))}</label>`+
     `<button class="rm">Remove</button>`;
   r.querySelector('.rm').onclick=()=>{ if(el('gapParts').children.length>1) r.remove(); };
   el('gapParts').appendChild(r);
 }
+/* 9, 930, 09:30 and 9.30 all work */
 const parseHM = v=>{
-  const m=String(v).trim().match(/^(\d{1,2}):(\d{2})/); if(!m) return null;
-  return +m[1]>23||+m[2]>59 ? null : +m[1]*60+ +m[2];
+  const m=String(v).trim().match(/^(\d{1,2})[:.]?(\d{2})?$/); if(!m) return null;
+  return +m[1]>23||+(m[2]||0)>59 ? null : +m[1]*60+ +(m[2]||0);
 };
+const timeField=(attrs,value)=>`<input class="tm" type="text" inputmode="none" autocomplete="off" maxlength="5" ${attrs} value="${value}">`;
+
+/* ============================================================
+   TIME PICKER  (v3.1)
+   Opens under any .tm field, the same on phone and laptop. Tap an hour, tap the
+   minutes, and it closes. The field itself can still be typed in; on a phone
+   the keyboard stays away until "Type".
+   ============================================================ */
+let picking=null;                        // {inp, box, was}
+function openPicker(inp){
+  if(picking && picking.inp===inp) return;
+  closePicker();
+  const box=document.createElement('div'), n=(k,v,t)=>`<button type="button" tabindex="-1" data-${k}="${v}">${t}</button>`;
+  box.className='tp';
+  box.innerHTML='<p>Hour</p><div>'+Array.from({length:24},(_,h)=>n('h',h,pad(h))).join('')+
+    '</div><p>Minutes</p><div>'+Array.from({length:12},(_,i)=>n('m',i*5,pad(i*5))).join('')+
+    '</div><div class="tpFoot">'+n('step',-1,'1 min less')+n('step',1,'1 min more')+
+    (matchMedia('(hover:hover)').matches?n('now',1,'Now'):n('type',1,'Type'))+n('done',1,'Done')+'</div>';
+  const label=inp.closest('label'), next=label.nextElementSibling;
+  (next && next.matches('label') && next.querySelector('.tm') ? next : label).after(box);     // below the From and To pair
+  inp.classList.add('picking'); picking={inp,box,was:inp.value}; markPicker();
+  box.addEventListener('mousedown',e=>e.preventDefault());     // keep the field focused
+  box.addEventListener('click',pickTime);
+  if(box.getBoundingClientRect().bottom>innerHeight) box.scrollIntoView({block:'nearest'});
+}
+function markPicker(){
+  const v=parseHM(picking.inp.value);
+  picking.box.querySelectorAll('[data-h],[data-m]').forEach(b=>b.classList.toggle('sel',
+    v!=null && (b.dataset.h!==undefined ? +b.dataset.h===Math.floor(v/60) : +b.dataset.m===v%60)));
+}
+function pickTime(e){
+  e.stopPropagation();                                         // rows and sheets listen for clicks too
+  const b=e.target.closest('button'); if(!b||!picking) return;
+  const inp=picking.inp, v=parseHM(inp.value)||0, d=b.dataset;
+  if(d.done) return closePicker();
+  if(d.type){ inp.inputMode='numeric'; inp.blur(); inp.focus(); inp.select(); return; }
+  const x=new Date(), t=d.h!==undefined?+d.h*60+v%60 : d.m!==undefined?v-v%60+ +d.m : d.now?x.getHours()*60+x.getMinutes() : (v+ +d.step+1440)%1440;
+  inp.value=minLbl(t); markPicker();
+  if(d.m!==undefined||d.now) closePicker();
+}
+function closePicker(cancel){
+  if(!picking) return;
+  const {inp,box,was}=picking; picking=null;
+  box.remove(); inp.classList.remove('picking'); inp.inputMode='none';
+  const t=parseHM(inp.value);
+  if(cancel) inp.value=was;
+  else if(t==null){ inp.value=was; toast('Write the time like 9:30'); }
+  else{ inp.value=minLbl(t); if(inp.value!==was) inp.dispatchEvent(new Event('change',{bubbles:true})); }
+}
+document.addEventListener('focusin',e=>{ if(e.target.matches('.tm')) openPicker(e.target); else if(picking && !picking.box.contains(e.target)) closePicker(); });
+document.addEventListener('click',e=>{ if(e.target.matches('.tm')) openPicker(e.target); });     // already focused, picker closed
+document.addEventListener('pointerdown',e=>{
+  if(picking && !picking.box.contains(e.target) && !picking.inp.closest('label').contains(e.target)) closePicker();
+},true);
+document.addEventListener('input',e=>{ if(picking && e.target===picking.inp) markPicker(); });
+document.addEventListener('keydown',e=>{        // first in line, so Escape closes the picker and not the sheet
+  if(picking && (e.key==='Enter'||e.key==='Escape')){ e.preventDefault(); e.stopPropagation(); closePicker(e.key==='Escape'); }
+},true);
+
 el('gapAdd').onclick=()=>{                 // halve the last part to make room
   const i=el('gapParts').lastElementChild.querySelectorAll('input'), a=parseHM(i[0].value), b=parseHM(i[1].value)||1440;
   if(a==null||b-a<2) return toast('The last part is too short to divide');
@@ -747,6 +825,7 @@ el('gapPrev').onclick=()=>{ const {prev,ge,toDate}=gapCtx; prev.end=toDate(ge); 
 el('gapNext').onclick=()=>{ const {next,gs,toDate}=gapCtx; next.start=toDate(gs); closeGap(); render(); toast(`${next.category} now starts ${minLbl(gs)}`); };
 
 el('gapOk').onclick=()=>{
+  closePicker();
   const {gs,ge,toDate,hand}=gapCtx, parts=[];
   for(const r of el('gapParts').children){
     const i=r.querySelectorAll('input'); let a=parseHM(i[0].value), b=parseHM(i[1].value);
@@ -786,18 +865,28 @@ function computeTotals(list, now, isToday){
 
 /* ---------- water ---------- */
 const waterOfDay = () => water.filter(w=>dayKey(new Date(w.t))===viewDate).sort((a,b)=>a.t-b.t);
+let waterOpen=false;                     // the list of times
+const mlLbl=ml=>ml===1000?'1 L':ml+' ml';
 function renderWater(){
-  const d=waterOfDay(), ml=d.reduce((a,w)=>a+w.ml,0), last=d[d.length-1], u=el('wUndo');
-  el('wTot').textContent=+(ml/1000).toFixed(2)+' L';
-  u.hidden=!last;                          // only there when there is something to undo
-  if(last) u.textContent='Undo '+(last.ml===1000?'1 L':last.ml+' ml');
+  const d=waterOfDay(), ml=d.reduce((a,w)=>a+w.ml,0), last=d[d.length-1], open=waterOpen && !!last;
+  el('wTot').textContent=+(ml/1000).toFixed(2)+' L'; el('wTot').disabled=!last;
+  el('wUndo').hidden=el('wMore').hidden=!last; el('wTimes').hidden=!open;
+  [el('wTot'),el('wMore')].forEach(b=>b.setAttribute('aria-expanded',open));
+  if(!last) return;
+  el('wUndo').textContent='Undo '+mlLbl(last.ml);
+  put(el('wMore'),`<span>Last at <b class="mono">${hhmm(new Date(last.t))}</b></span><span>${open?'Hide times':'Show times'}</span>`);
+  put(el('wTimes'),d.map(w=>`<div class="wRow"><b class="mono">${hhmm(new Date(w.t))}</b><span>${mlLbl(w.ml)}</span><button data-w="${w.id}" data-k="w${w.id}" aria-label="Remove ${mlLbl(w.ml)} at ${hhmm(new Date(w.t))}">Remove</button></div>`).reverse().join(''));
 }
 el('water').onclick = e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.id==='wUndo'){
-    const d=waterOfDay(); if(!d.length) return;
-    water.splice(water.lastIndexOf(d[d.length-1]),1); render(); return;
+  if(b.id==='wTot'||b.id==='wMore'){ waterOpen=!waterOpen; render(); return; }
+  const gone=b.id==='wUndo' ? waterOfDay().pop() : b.dataset.w && water.find(w=>w.id===b.dataset.w);
+  if(gone){
+    water=water.filter(w=>w!==gone); render();
+    if(b.dataset.w) toast(`${mlLbl(gone.ml)} removed`,()=>{ water.push(gone); render(); });
+    return;
   }
+  if(!b.dataset.ml) return;
   /* counted on the day being viewed, at the current time of day */
   const now=new Date();
   const t=viewDate===dayKey(now)?now:new Date(viewDate+'T'+pad(now.getHours())+':'+pad(now.getMinutes())+':00');
@@ -825,7 +914,7 @@ el('comboClear').onclick=()=>{ selected.clear(); render(); };
 /* ---------- entries: read first, tap to edit ---------- */
 function renderList(list){
   const wrap=el('list'), f=document.activeElement;
-  if(wrap.contains(f) && f.matches('input,select')) return;     // never rebuild under someone typing
+  if((picking && wrap.contains(picking.inp)) || (wrap.contains(f) && f.matches('input:not(.tm),select'))) return;     // never rebuild under someone typing
   const mid=+new Date(viewDate+'T00:00:00');
   const gapRows=selected.has('Gap')?gapList.map(g=>({gap:g,start:mid+g.a*6e4})):[];
   const all=[...list].reverse(), rows=(selected.size?all.filter(e=>selected.has(e.category)):all).concat(gapRows).sort((a,b)=>b.start-a.start);
@@ -840,7 +929,7 @@ function renderList(list){
       `<button class="eRow" data-k="e${e.id}" aria-expanded="${open}"><span><b>${e.category}</b>${e.note&&!open?`<small>${escapeHtml(e.note)}</small>`:''}</span>`+
       `<span class="mono"><b>${durLbl(durMin(e.start,e.end))}</b><small>${hhmm(e.start)} to ${hhmm(e.end)}</small></span></button>`+
       (open?`<div class="edit"><label class="wide">Note<input data-f="note" value="${escapeAttr(e.note||'')}" placeholder="Add a note" enterkeyhint="done"></label>`+
-        `<label>From<input type="time" data-f="start" value="${hhmm(e.start)}"></label><label>To<input type="time" data-f="end" value="${hhmm(e.end)}"></label>`+
+        `<label>From${timeField('data-f="start"',hhmm(e.start))}</label><label>To${timeField('data-f="end"',hhmm(e.end))}</label>`+
         `<label class="wide">Activity<select data-f="category">${CATS.map(c=>`<option${c.id===e.category?' selected':''}>${c.id}</option>`).join('')}</select></label>`+
         `<div class="eFoot"><button class="del">Delete</button><button class="done">Done</button></div></div>`:'')+`</div>`;
   }).join(''));
@@ -860,7 +949,7 @@ el('list').onclick=ev=>{
 };
 /* Saved when you leave a field. The redraw waits a moment so that the tap which
    caused it (often "Done") still lands on the button it was aimed at. */
-el('list').addEventListener('focusout',ev=>{
+el('list').addEventListener('change',ev=>{
   const f=ev.target.dataset && ev.target.dataset.f; if(!f) return;
   const e=entries.find(x=>x.id===ev.target.closest('.ent').dataset.id); if(!e) return;
   if(f==='note') e.note=ev.target.value.trim();
@@ -1042,6 +1131,7 @@ function importJSON(file){
    ============================================================ */
 /* ---- changelog modal ---- */
 const CHANGELOG=[
+  {v:"3.1",date:"2026-12-23",label:"Pick a time, see your water",items:["Tap any time to choose the hour and minutes, on phone and laptop. Typing still works, even just 930","Tap the water total to see when you logged each drink"]},
   {v:"3.0",date:"2026-12-23",label:"Your day as a dial",items:["The day is a 24 hour dial around the timer. Tap a striped gap to fill it, or a block to edit it","One tap on an activity fills a whole gap","Entries are a plain list; tap one to edit, and deleting can be undone","Time pickers instead of typing, and arrows to move between days","Everything you rarely need is under More"]},
   {v:"2.1",date:"2026-12-23",label:"Paste the token, done",items:["Sync settings only asks for the GitHub token; the repo is found automatically"]},
   {v:"2.0",date:"2026-12-23",label:"Use it from any device",items:["Syncs with a private GitHub repo: entries, water and the running timer","Newest change to an entry wins; deleted entries stay deleted","Refuses to sync to a public repo","Import now restores water too"]},
