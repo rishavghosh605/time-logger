@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Time Logger v2.0</title>
+<title>Time Logger v2.1</title>
 <meta name="theme-color" content="#e3eaed" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16212a" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -313,7 +313,7 @@
 <body>
 
 <header>
-  <h1>Time Logger <button id="verBadge" title="See what changed" aria-label="Version 2.0, see what changed">v2.0</button></h1>
+  <h1>Time Logger <button id="verBadge" title="See what changed" aria-label="Version 2.1, see what changed">v2.1</button></h1>
   <div id="dateLbl" class="mono"></div>
 </header>
 
@@ -389,15 +389,13 @@
   <div class="gpCard">
     <div class="gpHead" id="syHead">Sync settings</div>
     <p class="syNote">Data is stored in your <strong>private</strong> GitHub repo, one file per day. This page never sends it anywhere else.</p>
-    <label class="syL" for="syRepo">Private data repo <span class="faint">owner/name</span></label>
-    <input class="syIn" id="syRepo" placeholder="your-username/time-logger-data" autocomplete="off" autocapitalize="none" spellcheck="false">
-    <label class="syL" for="syTok">Fine-grained token <span class="faint">Contents: read &amp; write, that repo only</span></label>
+    <label class="syL" for="syTok">GitHub token <span class="faint">Paste it here. It connects by itself.</span></label>
     <input class="syIn" id="syTok" type="password" placeholder="github_pat_…" autocomplete="off">
     <p class="syNote">Stored only in this browser's localStorage. Never committed, never leaves this device except as an auth header to api.github.com.</p>
     <div class="gpFoot">
       <button class="act" id="syForget">Forget token</button>
       <button class="act" id="syCancel">Cancel</button>
-      <button class="act primary" id="sySave">Save</button>
+      <button class="act primary" id="sySave">Connect</button>
     </div>
   </div>
 </div>
@@ -1269,6 +1267,7 @@ function addManual(){
    ============================================================ */
 /* ---- changelog modal ---- */
 const CHANGELOG=[
+  {v:"2.1",date:"2026-12-23",label:"Paste the token, done",items:["Sync settings only asks for the GitHub token; the repo is found automatically"]},
   {v:"2.0",date:"2026-12-23",label:"Use it from any device",items:["Syncs with a private GitHub repo: entries, water and the running timer","Newest change to an entry wins; deleted entries stay deleted","Refuses to sync to a public repo","Import now restores water too"]},
   {v:"1.9",date:"2026-11-26",label:"Click a gap to fill it",items:["Gaps on the timeline are clickable","Extend the block before it forward, or the block after it back (the running timer counts as a neighbour)","Or carve the gap into one or more categories with their own times","Validates: HH:MM, end after start, inside the gap, no overlaps between parts","On today, nothing after now is clickable — the future is not a gap","Leftover time stays a gap and the toast says how much"]},
   {v:"1.8",date:"2026-10-10",label:"Water undo made visible",items:["Undo button reads 'Undo 750 ml' \u2014 plain words, nothing to decode","Only appears when there is something to undo, so its presence is the affordance","Press repeatedly to walk further back","Replaced the \u232b icon and then the \u21b6 arrow \u2014 both were glyphs the reader had to interpret"]},
@@ -1389,18 +1388,41 @@ function syFlag(cls,msg){
   const b=$('syncBtn'); b.className='act'+(cls?' '+cls:'');
   if(msg) toast(msg);
 }
-$('syCfg').onclick=()=>{ $('syRepo').value=sy.repo||''; $('syTok').value=sy.tok||''; $('syncModal').hidden=false; };
+$('syCfg').onclick=()=>{ $('syTok').value=sy.tok||''; $('syncModal').hidden=false; };
 $('syCancel').onclick=()=>{ $('syncModal').hidden=true; };
-$('sySave').onclick=()=>{
-  const repo=$('syRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/(\.git)?\/*$/,'');
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ toast('Repo must look like owner/name'); return; }
-  if(repo!==sy.repo){                       // a different repo has none of our data yet
-    sy.shas={}; entries.forEach(e=>dirtyDays.add(dayOfE(e))); water.forEach(w=>dirtyDays.add(dayOfW(w)));
-    persist();
-  }
-  sy.repo=repo; sy.tok=$('syTok').value.trim(); saveSy();
-  $('syncModal').hidden=true; render(); doSync(true);
-};
+/* v2.1 — the token is all that's needed: it says whose it is, and the data
+   repo is always called time-logger-data. */
+const DATA_REPO='time-logger-data';
+async function connect(){
+  const b=$('sySave'), tok=$('syTok').value.trim();
+  if(!tok){ toast('Paste your GitHub token first'); return; }
+  if(b.disabled) return;
+  b.disabled=true; b.textContent='Connecting…';
+  try{
+    const ask=async path=>{
+      const r=await fetch('https://api.github.com'+path,{cache:'no-store',
+        headers:{Authorization:'Bearer '+tok, Accept:'application/vnd.github+json'}});
+      if(r.status===401) throw new Error('GitHub did not accept that token. Copy it again');
+      if(r.status===404) return null;
+      if(!r.ok) throw new Error('GitHub error '+r.status);
+      return r.json();
+    };
+    const repo=(await ask('/user')).login+'/'+DATA_REPO;
+    const info=await ask('/repos/'+repo);
+    if(!info) throw new Error('This token cannot open '+repo+'. Give it access to that repo');
+    if(!info.private) throw new Error(repo+' is public. Make it private first');
+    if(repo!==sy.repo){                     // a different repo has none of our data yet
+      sy.shas={}; entries.forEach(e=>dirtyDays.add(dayOfE(e))); water.forEach(w=>dirtyDays.add(dayOfW(w)));
+      stampChanges(); persist();
+    }
+    sy.repo=repo; sy.tok=tok; saveSy();
+    $('syncModal').hidden=true; render(); doSync(true);
+  }catch(e){
+    toast(e instanceof TypeError ? 'No connection to GitHub. Try again' : e.message);
+  }finally{ b.disabled=false; b.textContent='Connect'; }
+}
+$('sySave').onclick=connect;
+$('syTok').addEventListener('paste',()=>setTimeout(connect,0));   // after the value lands
 $('syForget').onclick=()=>{ sy.tok=''; saveSy(); $('syTok').value=''; render(); toast('Token removed from this device'); };
 $('syncBtn').onclick=()=>doSync(true);
 
